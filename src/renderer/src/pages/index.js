@@ -31,6 +31,7 @@ import { StockMovementPage } from './inventoryPage/stock/movement'
 import { CreateStockMovementPage } from './inventoryPage/stock/movement/create'
 import { ProductCategoryPage } from './productsPage/category'
 import { RatePlanPage } from './productsPage/rate-plan'
+import { ProductCalendarPage } from './productsPage/calendar'
 import { TransactionActivityPage } from './otherPage/transactionActivity'
 import { RoomActivityPage } from './settingPage/room/activity'
 import { SettingReceiptPage } from './settingPage/receipt'
@@ -85,6 +86,7 @@ export {
   CreateStockMovementPage,
   ProductCategoryPage,
   RatePlanPage,
+  ProductCalendarPage,
   TransactionActivityPage,
   RoomActivityPage,
   SettingReceiptPage,

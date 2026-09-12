@@ -31,6 +31,8 @@ export const useCreateTransaction = () => {
 
   // Master data
   const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [selectedCategory, setSelectedCategory] = useState('ALL')
   const [customers, setCustomers] = useState([])
   const [employees, setEmployees] = useState([])
   const [bankOptions, setBankOptions] = useState([])
@@ -67,6 +69,8 @@ export const useCreateTransaction = () => {
   // Discount
   const [discountType, setDiscountType] = useState('')
   const [discountAmount, setDiscountAmount] = useState('')
+  const [voucherCode, setVoucherCode] = useState('')
+  const [appliedVoucher, setAppliedVoucher] = useState(null)
 
   // Payment
   const [paymentMethod, setPaymentMethod] = useState('Cash')
@@ -201,6 +205,18 @@ export const useCreateTransaction = () => {
       setLoading((prev) => ({ ...prev, products: false }))
     }
   }, [searchTermProduct])
+
+  const fetchCategories = useCallback(async () => {
+    setLoading((prev) => ({ ...prev, categories: true }))
+    try {
+      const response = await cartService.getCategories()
+      setCategories(response.data || [])
+    } catch (error) {
+      console.error('Error fetching categories:', error)
+    } finally {
+      setLoading((prev) => ({ ...prev, categories: false }))
+    }
+  }, [])
 
   const fetchCustomers = useCallback(async () => {
     setLoading((prev) => ({ ...prev, customers: true }))
@@ -402,6 +418,95 @@ export const useCreateTransaction = () => {
     }
   }
 
+  const handleAddToCartFromPOS = async (product, qty = 1, satuanId = null) => {
+    if (!product) return
+
+    setLoading((prev) => ({ ...prev, addToCart: true }))
+    try {
+      const payload = {
+        product_id: product.guid || product.id,
+        check_in: getTodayDate(),
+        check_out: getTomorrowDate(),
+        qty,
+        note: '',
+        ...(customer?.id && { customer_id: customer.id }),
+        ...(selectedRoomId && { no_room: [selectedRoomId] }),
+        product_satuan_id: satuanId === 999 ? null : satuanId
+      }
+
+      const productInfo = {
+        name: product.name || product.product_name || 'Produk',
+        price: product.price_walkin || product.price || 0,
+        satuan_name: satuanId ? '' : product.satuan_detail?.name || '',
+        satuan_id: satuanId === 999 ? null : satuanId,
+        customer_name: customer?.full_name || customerName || '-'
+      }
+
+      const response = await cartService.addToCart(payload, productInfo)
+
+      await fetchCart()
+
+      if (response.offline) {
+        notifier.show({
+          message: 'Tersimpan Offline',
+          description: `Produk ditambahkan ke keranjang lokal. Akan disinkronisasi saat online.`,
+          severity: 'success'
+        })
+      } else {
+        notifier.show({
+          message: 'Sukses',
+          description: `Produk berhasil ditambahkan ke keranjang`,
+          severity: 'success'
+        })
+      }
+    } catch (error) {
+      console.error('Error adding product to cart:', error)
+      notifier.show({
+        message: 'Terjadi Kesalahan',
+        description: `${error?.response?.data?.message || 'Gagal menambahkan produk ke keranjang'}`,
+        severity: 'error'
+      })
+    } finally {
+      setLoading((prev) => ({ ...prev, addToCart: false }))
+    }
+  }
+
+  const handleUpdateCartQty = async (item, newQty) => {
+    if (newQty <= 0) {
+      handleDeleteClick(item)
+      return
+    }
+
+    setLoading((prev) => ({ ...prev, updateQty: true }))
+    try {
+      const result = await cartService.updateCartQty(item.cart_items_id, newQty)
+      await fetchCart()
+
+      if (result?.offline && result?.status === 'error') {
+        notifier.show({
+          message: 'Tidak Tersedia',
+          description: result.message || 'Ubah qty item server tidak tersedia saat offline.',
+          severity: 'warning'
+        })
+      } else {
+        notifier.show({
+          message: 'Sukses',
+          description: 'Kuantitas berhasil diperbarui',
+          severity: 'success'
+        })
+      }
+    } catch (error) {
+      console.error('Error updating cart qty:', error)
+      notifier.show({
+        message: 'Terjadi Kesalahan',
+        description: `${error?.response?.data?.message || 'Gagal memperbarui kuantitas item'}`,
+        severity: 'error'
+      })
+    } finally {
+      setLoading((prev) => ({ ...prev, updateQty: false }))
+    }
+  }
+
   const handleDeleteClick = (item) => {
     setDeleteDialog({ open: true, item })
   }
@@ -479,6 +584,8 @@ export const useCreateTransaction = () => {
   const handleDiscountTypeChange = (event) => {
     setDiscountType(event.target.value)
     setDiscountAmount('')
+    setVoucherCode('')
+    setAppliedVoucher(null)
   }
 
   const handleDiscountAmountChange = (event) => {
@@ -495,6 +602,52 @@ export const useCreateTransaction = () => {
       }
     } else {
       setDiscountAmount(value)
+    }
+  }
+
+  const handleVoucherCodeChange = (event) => {
+    setVoucherCode(event.target.value)
+    setAppliedVoucher(null)
+    setDiscountAmount('')
+  }
+
+  const handleApplyVoucher = async () => {
+    if (!voucherCode.trim()) {
+      notifier.show({
+        message: 'Terjadi Kesalahan',
+        description: `Masukkan kode voucher terlebih dahulu`,
+        severity: 'warning'
+      })
+      return
+    }
+
+    try {
+      const result = await cartService.validateVoucher(voucherCode.trim())
+      const v = result?.data
+      if (!v) {
+        notifier.show({
+          message: 'Terjadi Kesalahan',
+          description: 'Voucher tidak valid',
+          severity: 'error'
+        })
+        return
+      }
+      setAppliedVoucher(v)
+      setDiscountAmount(v.value != null ? String(v.value) : '')
+      notifier.show({
+        message: 'Sukses',
+        description: 'Voucher berhasil diaplikasikan',
+        severity: 'success'
+      })
+    } catch (error) {
+      console.error('Error applying voucher:', error)
+      setAppliedVoucher(null)
+      setDiscountAmount('')
+      notifier.show({
+        message: 'Terjadi Kesalahan',
+        description: error?.response?.data?.message || 'Voucher tidak valid',
+        severity: 'error'
+      })
     }
   }
 
@@ -576,6 +729,15 @@ export const useCreateTransaction = () => {
       }
     }
 
+    if (discountType === 'voucher' && !appliedVoucher) {
+      notifier.show({
+        message: 'Terjadi Kesalahan',
+        description: `Silakan validasi voucher terlebih dahulu`,
+        severity: 'warning'
+      })
+      return false
+    }
+
     return true
   }
 
@@ -612,7 +774,9 @@ export const useCreateTransaction = () => {
         ? Number(discountAmount || 0)
         : discountType === 'percentage'
           ? (subTotal * Number(discountAmount || 0)) / 100
-          : 0
+          : discountType === 'voucher' && appliedVoucher?.type === 'percentage'
+            ? (subTotal * Number(discountAmount || 0)) / 100
+            : Number(discountAmount || 0)
 
     const grandTotalFinal = finalGrandTotal || grandTotal
     const paid =
@@ -627,7 +791,9 @@ export const useCreateTransaction = () => {
         ? 'Cash'
         : paymentMethod === 'bank_transfer'
           ? 'Transfer'
-          : 'Debit/Credit'
+          : paymentMethod === 'qris'
+            ? 'QRIS'
+            : 'Debit/Credit'
 
     return {
       businessName:
@@ -690,6 +856,21 @@ export const useCreateTransaction = () => {
         payload.discount_nominal = parseFloat(discountAmount) || 0
       }
 
+      // Consume voucher before checkout
+      if (discountType === 'voucher' && appliedVoucher) {
+        try {
+          await cartService.consumeVoucher(appliedVoucher.voucher_code)
+        } catch (error) {
+          console.error('Error consuming voucher:', error)
+          notifier.show({
+            message: 'Terjadi Kesalahan',
+            description: `Gagal menerapkan voucher: ${error?.response?.data?.message || error.message}`,
+            severity: 'error'
+          })
+          return
+        }
+      }
+
       const checkoutResponse = await cartService.checkout(payload)
       notifier.show({
         message: !isOnline ? 'Tersimpan Offline' : 'Sukses',
@@ -745,14 +926,20 @@ export const useCreateTransaction = () => {
     let updatedGrandTotal = grandTotal
     const discountValue = parseFloat(discountAmount)
 
-    if (discountType === 'percentage' && discountValue >= 0 && discountValue <= 100) {
+    if (discountType === 'voucher' && appliedVoucher) {
+      if (appliedVoucher.type === 'nominal') {
+        updatedGrandTotal = grandTotal - discountValue
+      } else {
+        updatedGrandTotal = grandTotal - grandTotal * (discountValue / 100)
+      }
+    } else if (discountType === 'percentage' && discountValue >= 0 && discountValue <= 100) {
       updatedGrandTotal = grandTotal - grandTotal * (discountValue / 100)
     } else if (discountType === 'nominal' && discountValue >= 0 && discountValue <= grandTotal) {
       updatedGrandTotal = grandTotal - discountValue
     }
 
     setFinalGrandTotal(updatedGrandTotal)
-  }, [grandTotal, discountType, discountAmount])
+  }, [grandTotal, discountType, discountAmount, appliedVoucher])
 
   // Fetch products when search term changes
   useEffect(() => {
@@ -776,6 +963,7 @@ export const useCreateTransaction = () => {
     fetchEmployees()
     fetchBankOptions()
     fetchRooms()
+    fetchCategories()
     fetchCommissionStatus()
     fetchReceiptSettingsForPrint()
   }, [])
@@ -793,6 +981,9 @@ export const useCreateTransaction = () => {
 
     // Master data
     products,
+    categories,
+    selectedCategory,
+    setSelectedCategory,
     customers,
     employees,
     bankOptions,
@@ -843,6 +1034,11 @@ export const useCreateTransaction = () => {
     discountAmount,
     handleDiscountTypeChange,
     handleDiscountAmountChange,
+    voucherCode,
+    setVoucherCode,
+    appliedVoucher,
+    handleVoucherCodeChange,
+    handleApplyVoucher,
 
     // Payment
     paymentMethod,
@@ -880,6 +1076,8 @@ export const useCreateTransaction = () => {
 
     // Cart actions
     handleAddToCart,
+    handleAddToCartFromPOS,
+    handleUpdateCartQty,
     handleDeleteClick,
     handleConfirmDelete,
     handleCancelDelete,

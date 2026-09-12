@@ -177,6 +177,71 @@ const CartService = () => {
   }
 
   /**
+   * Update quantity of a cart item
+   * Online: send to API (POST /merchant/sale/update-qty/{cartItemId})
+   * Offline: if offline item → update qty in Dexie, if server item → not available
+   *
+   * @param {string} cartItemId
+   * @param {number} qty
+   */
+  const updateCartQty = async (cartItemId, qty) => {
+    // Offline local item → update display qty in Dexie
+    if (String(cartItemId).startsWith('offline_')) {
+      console.log('📴 Updating offline cart item qty:', cartItemId)
+      const outletGuid = getOutletGuid()
+      const offlineItems = await localdb.offlineCartItems
+        .where({ outlet_guid: outletGuid })
+        .toArray()
+      const itemToUpdate = offlineItems.find(
+        (item) => item.display_data.cart_items_id === cartItemId
+      )
+      if (itemToUpdate) {
+        const updatedDisplayData = {
+          ...itemToUpdate.display_data,
+          qty
+        }
+        await localdb.offlineCartItems.update(itemToUpdate.id, {
+          display_data: updatedDisplayData
+        })
+        return {
+          status: 'ok',
+          status_code: 200,
+          message: 'Kuantitas item offline diperbarui',
+          offline: true
+        }
+      }
+      return {
+        status: 'error',
+        status_code: 404,
+        message: 'Item offline tidak ditemukan',
+        offline: true
+      }
+    }
+
+    if (!isOnline()) {
+      return {
+        status: 'error',
+        status_code: 503,
+        message: 'Ubah qty item server tidak tersedia saat offline.',
+        error: 'offline',
+        data: null,
+        offline: true
+      }
+    }
+
+    const response = await axiosInstance.post(
+      `/merchant/sale/update-qty/${cartItemId}`,
+      { qty },
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`
+        }
+      }
+    )
+    return response.data
+  }
+
+  /**
    * Remove item from cart
    * Online: send to API
    * Offline: if offline item → remove from Dexie, if server item → not available
@@ -699,6 +764,90 @@ const CartService = () => {
   }
 
   /**
+   * Get product categories for the outlet
+   */
+  const getCategories = async () => {
+    if (!isOnline()) {
+      return {
+        status: 'ok',
+        status_code: 200,
+        message: 'Kategori tidak tersedia saat offline.',
+        data: []
+      }
+    }
+
+    const response = await axiosInstance.get(
+      `/product-service/category/outlet/${getOutletGuid()}`,
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`
+        }
+      }
+    )
+    return response.data
+  }
+
+  /**
+   * Validate a voucher code
+   * @param {string} voucherCode
+   */
+  const validateVoucher = async (voucherCode) => {
+    if (!isOnline()) {
+      return {
+        status: 'error',
+        status_code: 503,
+        message: 'Validasi voucher tidak tersedia saat offline.',
+        error: 'offline',
+        offline: true
+      }
+    }
+
+    const response = await axiosInstance.post(
+      '/product-service/v2/vouchers/validate',
+      {
+        merchant_id: getOutletGuid() || localStorage.getItem('outlet_id'),
+        voucher_code: voucherCode
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`
+        }
+      }
+    )
+    return response.data
+  }
+
+  /**
+   * Consume a voucher code (used at checkout)
+   * @param {string} voucherCode
+   */
+  const consumeVoucher = async (voucherCode) => {
+    if (!isOnline()) {
+      return {
+        status: 'error',
+        status_code: 503,
+        message: 'Konsumsi voucher tidak tersedia saat offline.',
+        error: 'offline',
+        offline: true
+      }
+    }
+
+    const response = await axiosInstance.post(
+      '/product-service/v2/vouchers/consume',
+      {
+        merchant_id: getOutletGuid() || localStorage.getItem('outlet_id'),
+        voucher_code: voucherCode
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${getToken()}`
+        }
+      }
+    )
+    return response.data
+  }
+
+  /**
    * Check if commission is active for outlet
    */
   const getCommissionStatus = async () => {
@@ -747,8 +896,13 @@ const CartService = () => {
     // Cart
     getCart,
     addToCart,
+    updateCartQty,
     removeCartItem,
     checkout,
+
+    // Voucher
+    validateVoucher,
+    consumeVoucher,
 
     // Master Data
     getProducts,
@@ -757,6 +911,7 @@ const CartService = () => {
     getBankOptions,
     getRooms,
     getUnits,
+    getCategories,
     getCommissionStatus,
 
     // Offline support

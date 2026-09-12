@@ -4,6 +4,7 @@ import {
   LockCardPage,
   HomePage,
   RatePlanPage,
+  ProductCalendarPage,
   ExpensesPage,
   DetailExpensesPage,
   ExpensesCategoryPage,
@@ -171,6 +172,13 @@ export const appRoutes = [
   {
     path: '/product/rate-plan',
     element: <RatePlanPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/calendar',
+    element: <ProductCalendarPage />,
     active: true,
     protected: true,
     redirectTo: '/login'

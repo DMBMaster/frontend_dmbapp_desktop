@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   Card,
-  CardActionArea,
   CardContent,
   Grid,
   TextField,
@@ -51,11 +50,11 @@ import {
   IconCash,
   IconCreditCard,
   IconBuildingBank,
+  IconQrcode,
   IconDiscount,
   IconUserCheck,
+  IconHome,
   IconNotes,
-  IconChevronDown,
-  IconChevronUp,
   IconPrinter,
   IconX
 } from '@tabler/icons-react'
@@ -87,6 +86,9 @@ export const CreateTransactionPage = () => {
 
     // Master data
     products,
+    categories,
+    selectedCategory,
+    setSelectedCategory,
     customers,
     employees,
     bankOptions,
@@ -96,6 +98,9 @@ export const CreateTransactionPage = () => {
     cartItems,
     subTotal,
     finalGrandTotal,
+    rooms,
+    setSelectedRoomId,
+    selectedRoomId,
 
     // Customer
     customer,
@@ -127,6 +132,10 @@ export const CreateTransactionPage = () => {
     discountAmount,
     handleDiscountTypeChange,
     handleDiscountAmountChange,
+    voucherCode,
+    appliedVoucher,
+    handleVoucherCodeChange,
+    handleApplyVoucher,
 
     // Payment
     paymentMethod,
@@ -164,6 +173,8 @@ export const CreateTransactionPage = () => {
 
     // Cart actions
     handleAddToCart,
+    handleAddToCartFromPOS,
+    handleUpdateCartQty,
     handleDeleteClick,
     handleConfirmDelete,
     handleCancelDelete,
@@ -184,7 +195,45 @@ export const CreateTransactionPage = () => {
   } = useCreateTransaction()
 
   const [productKeyword, setProductKeyword] = useState('')
-  const [checkoutExpanded, setCheckoutExpanded] = useState(false)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
+
+  // POS quick variant / satuan modal
+  const [variantModalOpen, setVariantModalOpen] = useState(false)
+  const [activeProductForVariant, setActiveProductForVariant] = useState(null)
+  const [variantSatuan, setVariantSatuan] = useState(null)
+  const [variantQty, setVariantQty] = useState(1)
+
+  // Room / table selector dialog
+  const [roomDialogOpen, setRoomDialogOpen] = useState(false)
+
+  const handleProductClick = (product) => {
+    const satuans = (product.product_satuan || []).filter((s) => !s.deleted_at)
+    const hasSatuans = satuans.length > 0
+    const hasVariants = product.is_sub_product || (product.variants && product.variants.length > 0)
+
+    if (hasSatuans || hasVariants) {
+      setActiveProductForVariant(product)
+      setVariantSatuan(hasSatuans ? satuans[0] : null)
+      setVariantQty(1)
+      setVariantModalOpen(true)
+    } else {
+      handleAddToCartFromPOS(product, 1, null)
+    }
+  }
+
+  const handleConfirmVariantAdd = () => {
+    if (activeProductForVariant) {
+      handleAddToCartFromPOS(
+        activeProductForVariant,
+        variantQty,
+        variantSatuan ? variantSatuan.id : null
+      )
+      setVariantModalOpen(false)
+      setActiveProductForVariant(null)
+      setVariantSatuan(null)
+      setVariantQty(1)
+    }
+  }
 
   const variantGroups = useMemo(() => selectedProduct?.variants || [], [selectedProduct])
   const requiredVariantGroups = useMemo(
@@ -205,10 +254,19 @@ export const CreateTransactionPage = () => {
   )
 
   const filteredProductCards = useMemo(() => {
-    if (!productKeyword) return products
-    const keyword = productKeyword.toLowerCase()
-    return products.filter((item) => (item?.name || '').toLowerCase().includes(keyword))
-  }, [products, productKeyword])
+    let list = products
+    const keyword = (productKeyword || '').toLowerCase()
+    if (keyword) list = list.filter((item) => (item?.name || '').toLowerCase().includes(keyword))
+    if (selectedCategory !== 'ALL') {
+      list = list.filter(
+        (item) =>
+          item.category_id === selectedCategory ||
+          item.category_id === parseInt(selectedCategory, 10) ||
+          item.category?.id === selectedCategory
+      )
+    }
+    return list
+  }, [products, productKeyword, selectedCategory])
 
   const resolveProductImage = (product) => {
     const rawImage = product?.images || product?.image || product?.product_detail?.image || ''
@@ -271,9 +329,16 @@ export const CreateTransactionPage = () => {
   const PAYMENT_ICONS = {
     Cash: <IconCash size={18} />,
     bank_transfer: <IconBuildingBank size={18} />,
-    debit_credit: <IconCreditCard size={18} />
+    debit_credit: <IconCreditCard size={18} />,
+    qris: <IconQrcode size={18} />
   }
-  const PAYMENT_LABELS = { Cash: 'Cash', bank_transfer: 'Transfer', debit_credit: 'Debit/Credit' }
+
+  const PAYMENT_LABELS = {
+    Cash: 'Cash',
+    bank_transfer: 'Transfer',
+    debit_credit: 'Debit/Credit',
+    qris: 'QRIS'
+  }
 
   return (
     <Box>
@@ -311,150 +376,114 @@ export const CreateTransactionPage = () => {
           V2 — POS LAYOUT
       ================================================================ */}
       {viewMode === 'v2' && (
-        <Grid container spacing={2} sx={{ height: 'calc(100vh - 200px)', minHeight: 600 }}>
-          {/* ── LEFT PANEL : Product Grid ── */}
-          <Grid size={{ xs: 12, lg: 8 }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {/* Top bar: customer + search */}
-            <Paper sx={{ p: 2, borderRadius: 2 }}>
-              <Grid container spacing={2} alignItems="flex-end">
-                <Grid size={{ xs: 12, sm: 7 }}>
-                  <Autocomplete
-                    value={customer}
-                    onChange={(_event, newValue) => setCustomer(newValue)}
-                    onInputChange={(_event, value) => setSearchTermCustomer(value)}
-                    options={customers}
-                    getOptionLabel={(option) => option.full_name || ''}
-                    isOptionEqualToValue={(option, value) => option.id === value.id}
-                    loading={loading.customers}
-                    renderInput={(params) => (
+        <>
+          <Grid container spacing={2} sx={{ height: 'calc(100vh - 200px)', minHeight: 600 }}>
+            {/* ── LEFT PANEL : Product Grid ── */}
+            <Grid
+              size={{ xs: 12, lg: 8 }}
+              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+            >
+              {/* Top bar: search + category filter */}
+              <Paper sx={{ p: 2, borderRadius: 2 }}>
+                <Stack spacing={1.5}>
+                  <Grid container spacing={2} alignItems="center">
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Typography variant="h5" fontWeight={800}>
+                        Point of Sale
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField
-                        {...params}
-                        label="Pelanggan"
+                        fullWidth
                         size="small"
+                        placeholder="Cari produk..."
+                        value={productKeyword}
+                        onChange={(e) => {
+                          setProductKeyword(e.target.value)
+                          setSearchTermProduct(e.target.value)
+                        }}
                         InputProps={{
-                          ...params.InputProps,
                           startAdornment: (
-                            <>
-                              <InputAdornment position="start">
-                                <IconUser size={16} />
-                              </InputAdornment>
-                              {params.InputProps.startAdornment}
-                            </>
-                          ),
-                          endAdornment: (
-                            <>
-                              {loading.customers && <CircularProgress color="inherit" size={16} />}
-                              {params.InputProps.endAdornment}
-                            </>
+                            <InputAdornment position="start">
+                              <IconSearch size={16} />
+                            </InputAdornment>
                           )
                         }}
                       />
-                    )}
-                    noOptionsText={loading.customers ? 'Mencari...' : 'Pelanggan tidak ditemukan'}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 5 }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Cari produk..."
-                    value={productKeyword}
-                    onChange={(e) => {
-                      setProductKeyword(e.target.value)
-                      setSearchTermProduct(e.target.value)
-                    }}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <IconSearch size={16} />
-                        </InputAdornment>
-                      )
-                    }}
-                  />
-                </Grid>
-                {customer && (
-                  <Grid size={{ xs: 12 }}>
-                    <Stack direction="row" alignItems="center" gap={1}>
-                      <IconUserCheck size={15} color="green" />
-                      <Typography variant="caption" color="success.main">
-                        {customer.full_name}
-                        {customer.phone ? ` · ${customer.phone}` : ''}
-                      </Typography>
-                    </Stack>
+                    </Grid>
                   </Grid>
-                )}
-              </Grid>
-            </Paper>
 
-            {/* Product cards */}
-            <Paper
-              sx={{
-                p: 2,
-                borderRadius: 2,
-                flex: 1,
-                overflowY: 'auto',
-                minHeight: 0
-              }}
-            >
-              {loading.products ? (
-                <Box py={6} textAlign="center">
-                  <CircularProgress size={32} />
-                  <Typography variant="body2" mt={1} color="text.secondary">
-                    Memuat produk...
-                  </Typography>
-                </Box>
-              ) : filteredProductCards.length > 0 ? (
-                <Grid container spacing={1.5}>
-                  {filteredProductCards.map((product) => {
-                    const isSelected = selectedProduct?.id === product.id
-                    const imgUrl = resolveProductImage(product)
-                    return (
-                      <Grid
-                        size={{ xs: 6, sm: 4, md: 3 }}
-                        key={product.guid || product.id || product.name}
-                      >
-                        <Card
-                          onClick={() => handleProductChange(null, product)}
-                          sx={{
-                            borderRadius: 2,
-                            cursor: 'pointer',
-                            border: '2px solid',
-                            borderColor: isSelected ? 'primary.main' : 'divider',
-                            bgcolor: isSelected ? 'primary.50' : 'background.paper',
-                            transition: 'all 0.15s ease',
-                            '&:hover': {
-                              borderColor: 'primary.light',
-                              boxShadow: 3,
-                              transform: 'translateY(-2px)'
-                            },
-                            position: 'relative',
-                            overflow: 'visible'
-                          }}
+                  {/* Category filter pills */}
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ overflowX: 'auto', pb: 0.5, '::-webkit-scrollbar': { height: 4 } }}
+                  >
+                    <Chip
+                      label="Semua"
+                      onClick={() => setSelectedCategory('ALL')}
+                      color={selectedCategory === 'ALL' ? 'primary' : 'default'}
+                      variant={selectedCategory === 'ALL' ? 'filled' : 'outlined'}
+                    />
+                    {categories.map((cat) => {
+                      const isSelected =
+                        selectedCategory === cat.id || selectedCategory === cat.guid
+                      return (
+                        <Chip
+                          key={cat.id || cat.guid}
+                          label={cat.name || cat.category_name}
+                          onClick={() => setSelectedCategory(cat.id || cat.guid)}
+                          color={isSelected ? 'primary' : 'default'}
+                          variant={isSelected ? 'filled' : 'outlined'}
+                        />
+                      )
+                    })}
+                  </Stack>
+                </Stack>
+              </Paper>
+
+              {/* Product cards */}
+              <Paper
+                sx={{
+                  p: 2,
+                  borderRadius: 2,
+                  flex: 1,
+                  overflowY: 'auto',
+                  minHeight: 0
+                }}
+              >
+                {loading.products ? (
+                  <Box py={6} textAlign="center">
+                    <CircularProgress size={32} />
+                    <Typography variant="body2" mt={1} color="text.secondary">
+                      Memuat produk...
+                    </Typography>
+                  </Box>
+                ) : filteredProductCards.length > 0 ? (
+                  <Grid container spacing={1.5}>
+                    {filteredProductCards.map((product) => {
+                      const imgUrl = resolveProductImage(product)
+                      return (
+                        <Grid
+                          size={{ xs: 6, sm: 4, md: 3 }}
+                          key={product.guid || product.id || product.name}
                         >
-                          {isSelected && (
-                            <Box
-                              sx={{
-                                position: 'absolute',
-                                top: -8,
-                                right: -8,
-                                bgcolor: 'primary.main',
-                                color: 'white',
-                                borderRadius: '50%',
-                                width: 22,
-                                height: 22,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: 12,
-                                fontWeight: 700,
-                                zIndex: 1,
-                                boxShadow: 2
-                              }}
-                            >
-                              ✓
-                            </Box>
-                          )}
-                          <CardActionArea>
+                          <Card
+                            sx={{
+                              height: '100%',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              borderRadius: 2,
+                              border: '1px solid',
+                              borderColor: 'divider',
+                              transition: 'all 0.15s ease',
+                              '&:hover': {
+                                borderColor: 'primary.light',
+                                boxShadow: 3,
+                                transform: 'translateY(-2px)'
+                              }
+                            }}
+                          >
                             <Box
                               sx={{
                                 height: 100,
@@ -482,524 +511,661 @@ export const CreateTransactionPage = () => {
                                 </Typography>
                               )}
                             </Box>
-                            <CardContent sx={{ p: 1.5, pb: '12px !important' }}>
-                              <Tooltip title={product.name} placement="top">
+                            <CardContent
+                              sx={{
+                                p: 1.5,
+                                flexGrow: 1,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between'
+                              }}
+                            >
+                              <Box>
+                                <Tooltip title={product.name} placement="top">
+                                  <Typography
+                                    variant="caption"
+                                    fontWeight={600}
+                                    display="block"
+                                    noWrap
+                                    lineHeight={1.3}
+                                  >
+                                    {product.name}
+                                  </Typography>
+                                </Tooltip>
                                 <Typography
                                   variant="caption"
-                                  fontWeight={600}
+                                  color="primary.main"
+                                  fontWeight={700}
                                   display="block"
-                                  noWrap
-                                  lineHeight={1.3}
+                                  mt={0.5}
                                 >
-                                  {product.name}
+                                  {formatRupiah(product.price_walkin || product.price || 0)}
                                 </Typography>
-                              </Tooltip>
-                              <Typography
-                                variant="caption"
-                                color="primary.main"
-                                fontWeight={700}
-                                display="block"
-                                mt={0.5}
+                              </Box>
+                              <Button
+                                variant="contained"
+                                fullWidth
+                                size="small"
+                                onClick={() => handleProductClick(product)}
+                                sx={{ mt: 1, fontWeight: 700, borderRadius: 1.5 }}
                               >
-                                {formatRupiah(product.price_walkin || product.price || 0)}
-                              </Typography>
+                                {product.is_sub_product ||
+                                (product.variants && product.variants.length > 0) ||
+                                (product.product_satuan || []).filter((s) => !s.deleted_at).length >
+                                  0
+                                  ? 'Pilih Varian'
+                                  : 'Tambah'}
+                              </Button>
                             </CardContent>
-                          </CardActionArea>
-                        </Card>
-                      </Grid>
-                    )
-                  })}
-                </Grid>
-              ) : (
-                <Box py={6} textAlign="center">
-                  <Typography variant="h3" sx={{ opacity: 0.3 }}>
-                    🔍
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" mt={1}>
-                    Produk tidak ditemukan
-                  </Typography>
-                </Box>
-              )}
-            </Paper>
+                          </Card>
+                        </Grid>
+                      )
+                    })}
+                  </Grid>
+                ) : (
+                  <Box py={6} textAlign="center">
+                    <Typography variant="h3" sx={{ opacity: 0.3 }}>
+                      🔍
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" mt={1}>
+                      Produk tidak ditemukan
+                    </Typography>
+                  </Box>
+                )}
+              </Paper>
+            </Grid>
 
-            {/* Add-to-cart bar — only shows when a product is selected */}
-            {selectedProduct && (
+            {/* ── RIGHT PANEL : Cart + Checkout ── */}
+            <Grid
+              size={{ xs: 12, lg: 4 }}
+              sx={{ display: 'flex', flexDirection: 'column', gap: 2, minHeight: 0 }}
+            >
+              {/* Cart header */}
               <Paper
                 sx={{
                   p: 2,
                   borderRadius: 2,
-                  border: '2px solid',
-                  borderColor: 'primary.main',
-                  bgcolor: 'primary.50'
+                  display: 'flex',
+                  flexDirection: 'column',
+                  flex: 1,
+                  minHeight: 0,
+                  overflow: 'hidden'
                 }}
               >
-                <Stack spacing={1.5}>
-                  <Stack
-                    direction={{ xs: 'column', sm: 'row' }}
-                    spacing={1.5}
-                    alignItems={{ xs: 'stretch', sm: 'center' }}
-                  >
-                    {/* Product info */}
-                    <Box flex={1} minWidth={0}>
-                      <Typography variant="subtitle2" noWrap fontWeight={700}>
-                        {selectedProduct.name}
-                      </Typography>
-                      <Typography variant="caption" color="primary.main" fontWeight={600}>
-                        {formatRupiah(price)}
-                      </Typography>
-                    </Box>
-
-                    {/* Clear selection */}
-                    <IconButton
-                      size="small"
-                      onClick={() => {
-                        handleProductChange(null, null)
-                        setQuantity(1)
-                      }}
-                      title="Batalkan pilihan"
-                      sx={{
-                        color: 'text.secondary',
-                        flexShrink: 0,
-                        alignSelf: { xs: 'flex-end', sm: 'center' }
-                      }}
-                    >
-                      <IconX size={16} />
-                    </IconButton>
-
-                    {/* Satuan */}
-                    <Box width={{ xs: '100%', sm: 150 }}>
-                      {isSatuanReadonly ? (
-                        <TextField
-                          label="Satuan"
-                          value={satuanName}
-                          size="small"
-                          disabled
-                          fullWidth
-                        />
-                      ) : (
-                        <Autocomplete
-                          value={
-                            productSatuanList.find((item) => item.id === selectedSatuanId) || null
-                          }
-                          onChange={handleSatuanChange}
-                          options={productSatuanList}
-                          getOptionLabel={(option) => option.satuan?.name || ''}
-                          isOptionEqualToValue={(option, value) => option.id === value?.id}
-                          renderInput={(params) => (
-                            <TextField {...params} label="Satuan" size="small" fullWidth />
-                          )}
-                        />
-                      )}
-                    </Box>
-
-                    {/* Qty stepper */}
-                    <Stack direction="row" alignItems="center" spacing={0.5}>
-                      <IconButton
-                        size="small"
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
-                      >
-                        <IconMinus size={14} />
-                      </IconButton>
-                      <TextField
-                        value={quantity}
-                        onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
-                        size="small"
-                        type="number"
-                        inputProps={{ min: 1, style: { textAlign: 'center', width: 48 } }}
-                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1 } }}
-                      />
-                      <IconButton
-                        size="small"
-                        onClick={() => setQuantity(quantity + 1)}
-                        sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
-                      >
-                        <IconPlus size={14} />
-                      </IconButton>
-                    </Stack>
-
-                    {/* Add button */}
-                    <Button
-                      variant="contained"
-                      color="primary"
-                      onClick={handleAddToCart}
-                      disabled={isAddDisabled}
-                      startIcon={loading.addToCart ? null : <IconShoppingCart size={16} />}
-                      sx={{ height: 40, minWidth: 140, borderRadius: 2, fontWeight: 700 }}
-                    >
-                      {loading.addToCart ? (
-                        <CircularProgress size={18} color="inherit" />
-                      ) : (
-                        'Tambah ke Cart'
-                      )}
-                    </Button>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <IconShoppingCart size={18} />
+                    <Typography variant="subtitle1" fontWeight={700}>
+                      Keranjang
+                    </Typography>
+                    {cartItems.length > 0 && (
+                      <Badge badgeContent={cartItems.length} color="primary" />
+                    )}
                   </Stack>
-
-                  {/* Variants */}
-                  {variantGroups.length > 0 && (
-                    <Box
-                      sx={{
-                        p: 1.5,
-                        borderRadius: 1.5,
-                        border: '1px dashed',
-                        borderColor: hasIncompleteRequiredVariants ? 'warning.main' : 'divider',
-                        bgcolor: hasIncompleteRequiredVariants ? 'warning.50' : 'background.paper'
-                      }}
-                    >
-                      <Stack
-                        direction={{ xs: 'column', sm: 'row' }}
-                        spacing={1}
-                        justifyContent="space-between"
-                        alignItems={{ xs: 'flex-start', sm: 'center' }}
-                        mb={1}
-                      >
-                        <Typography variant="caption" fontWeight={700}>
-                          Pilihan Varian
-                        </Typography>
-                        <Stack direction="row" spacing={0.75}>
-                          <Chip
-                            label={`${selectedVariantCount}/${variantGroups.length} dipilih`}
-                            size="small"
-                            color={selectedVariantCount > 0 ? 'primary' : 'default'}
-                          />
-                          {requiredVariantGroups.length > 0 && (
-                            <Chip
-                              label={`${requiredVariantGroups.length} wajib`}
-                              size="small"
-                              color={hasIncompleteRequiredVariants ? 'warning' : 'success'}
-                              variant={hasIncompleteRequiredVariants ? 'filled' : 'outlined'}
-                            />
-                          )}
-                        </Stack>
-                      </Stack>
-
-                      {hasIncompleteRequiredVariants && (
-                        <Alert severity="warning" sx={{ mb: 1, py: 0 }}>
-                          Pilih varian wajib:{' '}
-                          {missingRequiredVariants.map((item) => item.name).join(', ')}
-                        </Alert>
-                      )}
-
-                      <Grid container spacing={1.25}>
-                        {variantGroups.map((variantGroup) => {
-                          const isRequired = Boolean(variantGroup.is_required)
-                          const value = selectedVariants[variantGroup.id] || ''
-                          const hasError = isRequired && !value
-
-                          return (
-                            <Grid key={variantGroup.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                              <FormControl size="small" fullWidth error={hasError}>
-                                <InputLabel>
-                                  {variantGroup.name}
-                                  {isRequired ? ' *' : ''}
-                                </InputLabel>
-                                <Select
-                                  value={value}
-                                  onChange={(e) =>
-                                    setSelectedVariants((prev) => ({
-                                      ...prev,
-                                      [variantGroup.id]: e.target.value || null
-                                    }))
-                                  }
-                                  label={variantGroup.name + (isRequired ? ' *' : '')}
-                                >
-                                  {!isRequired && (
-                                    <MenuItem value="">
-                                      <em>Tidak ada</em>
-                                    </MenuItem>
-                                  )}
-                                  {variantGroup.items.map((item) => (
-                                    <MenuItem key={item.id} value={item.id}>
-                                      {item.name}
-                                      {item.price > 0 ? ` (+${formatRupiah(item.price)})` : ''}
-                                    </MenuItem>
-                                  ))}
-                                </Select>
-                                <FormHelperText>
-                                  {hasError
-                                    ? 'Wajib dipilih'
-                                    : isRequired
-                                      ? 'Varian wajib'
-                                      : 'Varian opsional'}
-                                </FormHelperText>
-                              </FormControl>
-                            </Grid>
-                          )
-                        })}
-                      </Grid>
-                    </Box>
-                  )}
-                </Stack>
-              </Paper>
-            )}
-          </Grid>
-
-          {/* ── RIGHT PANEL : Cart + Checkout ── */}
-          <Grid size={{ xs: 12, lg: 4 }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {/* Cart header */}
-            <Paper
-              sx={{
-                p: 2,
-                borderRadius: 2,
-                display: 'flex',
-                flexDirection: 'column',
-                flex: 1,
-                minHeight: 0
-              }}
-            >
-              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <IconShoppingCart size={18} />
-                  <Typography variant="subtitle1" fontWeight={700}>
-                    Keranjang
-                  </Typography>
                   {cartItems.length > 0 && (
-                    <Badge badgeContent={cartItems.length} color="primary" />
+                    <Typography variant="caption" color="text.secondary">
+                      {cartItems.length} item
+                    </Typography>
                   )}
                 </Stack>
-                {cartItems.length > 0 && (
-                  <Typography variant="caption" color="text.secondary">
-                    {cartItems.length} item
+
+                {/* Customer selector */}
+                <Box mb={1.5}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="flex"
+                    alignItems="center"
+                    gap={0.5}
+                    mb={0.5}
+                  >
+                    <IconUser size={13} /> Pelanggan (Opsional)
                   </Typography>
-                )}
-              </Stack>
-
-              {/* Cart items list */}
-              <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, maxHeight: 320 }}>
-                {loading.cart ? (
-                  <Box py={4} textAlign="center">
-                    <CircularProgress size={24} />
-                  </Box>
-                ) : cartItems.length > 0 ? (
-                  <Stack spacing={1}>
-                    {cartItems.map((row, index) => (
-                      <Box
-                        key={row.cart_items_id || index}
-                        sx={{
-                          p: 1.5,
-                          borderRadius: 2,
-                          border: '1px solid',
-                          borderColor: 'divider',
-                          bgcolor: 'background.default'
+                  <Autocomplete
+                    size="small"
+                    value={customer}
+                    onChange={(_event, newValue) => setCustomer(newValue)}
+                    onInputChange={(_event, value) => setSearchTermCustomer(value)}
+                    options={customers}
+                    getOptionLabel={(option) => option.full_name || option.name || ''}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                    loading={loading.customers}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        placeholder="Pilih pelanggan..."
+                        size="small"
+                        InputProps={{
+                          ...params.InputProps,
+                          endAdornment: (
+                            <>
+                              {loading.customers && <CircularProgress color="inherit" size={14} />}
+                              {params.InputProps.endAdornment}
+                            </>
+                          )
                         }}
-                      >
-                        <Stack
-                          direction="row"
-                          justifyContent="space-between"
-                          alignItems="flex-start"
-                        >
-                          <Box flex={1} minWidth={0} pr={1}>
-                            <Typography variant="caption" fontWeight={700} display="block" noWrap>
-                              {row.product_name}
-                            </Typography>
-                            <Stack direction="row" spacing={0.5} alignItems="center" mt={0.25}>
-                              <Typography variant="caption" color="text.secondary">
-                                {row.qty} × {formatRupiah(row.price)}
-                              </Typography>
-                              {row._offline && (
-                                <Chip
-                                  label="Offline"
-                                  size="small"
-                                  color="warning"
-                                  sx={{ height: 16, fontSize: 10 }}
-                                />
-                              )}
-                            </Stack>
-                            {formatCartVariants(row.variants) && (
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                display="block"
-                                mt={0.25}
-                              >
-                                Varian: {formatCartVariants(row.variants)}
-                              </Typography>
-                            )}
-                          </Box>
-                          <Stack alignItems="flex-end" spacing={0.5}>
-                            <Typography variant="caption" fontWeight={700} color="primary.main">
-                              {formatRupiah(row.qty * row.price)}
-                            </Typography>
-                            <IconButton
-                              size="small"
-                              onClick={() => handleDeleteClick(row)}
-                              color="error"
-                              sx={{ p: 0.25 }}
-                            >
-                              <IconTrash size={14} />
-                            </IconButton>
-                          </Stack>
-                        </Stack>
-                      </Box>
-                    ))}
-                  </Stack>
-                ) : (
-                  <Box py={4} textAlign="center">
-                    <Typography variant="h3" sx={{ opacity: 0.25 }}>
-                      🛒
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" mt={1}>
-                      Keranjang masih kosong
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Klik produk untuk menambahkan
+                      />
+                    )}
+                  />
+                </Box>
+
+                {/* Room / Table selector — opens dialog */}
+                <Box mb={1.5}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="flex"
+                    alignItems="center"
+                    gap={0.5}
+                    mb={0.5}
+                  >
+                    <IconHome size={13} /> Meja / Kamar
+                  </Typography>
+                  <Box
+                    p={1}
+                    borderRadius={1.5}
+                    bgcolor="background.default"
+                    border="1px dashed"
+                    borderColor="divider"
+                    sx={{ cursor: 'pointer' }}
+                    onClick={() => setRoomDialogOpen(true)}
+                  >
+                    <Typography
+                      variant="caption"
+                      color={selectedRoomId ? 'textPrimary' : 'text.secondary'}
+                      fontWeight={selectedRoomId ? 700 : 400}
+                      noWrap
+                    >
+                      {selectedRoomId
+                        ? `Meja/Kamar: ${rooms.find((r) => r.guid === selectedRoomId || r.id === selectedRoomId)?.room_no || rooms.find((r) => r.guid === selectedRoomId || r.id === selectedRoomId)?.name || 'Terpilih'}`
+                        : 'Klik untuk pilih meja / kamar...'}
                     </Typography>
                   </Box>
-                )}
-              </Box>
+                </Box>
 
-              {/* Subtotal summary */}
-              {cartItems.length > 0 && (
-                <>
-                  <Divider sx={{ my: 1.5 }} />
-                  <Stack spacing={0.5}>
-                    <Stack direction="row" justifyContent="space-between">
-                      <Typography variant="body2" color="text.secondary">
-                        Subtotal
-                      </Typography>
-                      <Typography variant="body2">{formatRupiah(subTotal)}</Typography>
+                {/* Cart items list */}
+                <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+                  {loading.cart ? (
+                    <Box py={4} textAlign="center">
+                      <CircularProgress size={24} />
+                    </Box>
+                  ) : cartItems.length > 0 ? (
+                    <Stack spacing={1}>
+                      {cartItems.map((row, index) => (
+                        <Box
+                          key={row.cart_items_id || index}
+                          sx={{
+                            p: 1.5,
+                            borderRadius: 2,
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            bgcolor: 'background.default'
+                          }}
+                        >
+                          <Stack
+                            direction="row"
+                            justifyContent="space-between"
+                            alignItems="flex-start"
+                          >
+                            <Box flex={1} minWidth={0} pr={1}>
+                              <Typography variant="caption" fontWeight={700} display="block" noWrap>
+                                {row.product_name}
+                              </Typography>
+                              <Stack direction="row" spacing={0.5} alignItems="center" mt={0.25}>
+                                <Stack
+                                  direction="row"
+                                  alignItems="center"
+                                  spacing={0.25}
+                                  sx={{ mr: 0.5 }}
+                                >
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => handleUpdateCartQty(row, row.qty - 1)}
+                                    sx={{
+                                      border: '1px solid',
+                                      borderColor: 'divider',
+                                      borderRadius: 1,
+                                      p: 0.15
+                                    }}
+                                  >
+                                    <IconMinus size={12} />
+                                  </IconButton>
+                                  <Typography variant="caption" fontWeight={700} sx={{ px: 0.5 }}>
+                                    {row.qty}
+                                  </Typography>
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => handleUpdateCartQty(row, row.qty + 1)}
+                                    sx={{
+                                      border: '1px solid',
+                                      borderColor: 'divider',
+                                      borderRadius: 1,
+                                      p: 0.15
+                                    }}
+                                  >
+                                    <IconPlus size={12} />
+                                  </IconButton>
+                                </Stack>
+                                <Typography variant="caption" color="text.secondary">
+                                  × {formatRupiah(row.price)}
+                                </Typography>
+                                {row._offline && (
+                                  <Chip
+                                    label="Offline"
+                                    size="small"
+                                    color="warning"
+                                    sx={{ height: 16, fontSize: 10 }}
+                                  />
+                                )}
+                              </Stack>
+                              {formatCartVariants(row.variants) && (
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  display="block"
+                                  mt={0.25}
+                                >
+                                  Varian: {formatCartVariants(row.variants)}
+                                </Typography>
+                              )}
+                            </Box>
+                            <Stack alignItems="flex-end" spacing={0.5}>
+                              <Typography variant="caption" fontWeight={700} color="primary.main">
+                                {formatRupiah(row.qty * row.price)}
+                              </Typography>
+                              <IconButton
+                                size="small"
+                                onClick={() => handleDeleteClick(row)}
+                                color="error"
+                                sx={{ p: 0.25 }}
+                              >
+                                <IconTrash size={14} />
+                              </IconButton>
+                            </Stack>
+                          </Stack>
+                        </Box>
+                      ))}
                     </Stack>
-                    {discountType && discountAmount && (
+                  ) : (
+                    <Box py={4} textAlign="center">
+                      <Typography variant="h3" sx={{ opacity: 0.25 }}>
+                        🛒
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" mt={1}>
+                        Keranjang masih kosong
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Klik produk untuk menambahkan
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+
+                {/* Subtotal summary */}
+                {cartItems.length > 0 && (
+                  <>
+                    <Divider sx={{ my: 1.5 }} />
+                    <Stack spacing={0.5}>
                       <Stack direction="row" justifyContent="space-between">
                         <Typography variant="body2" color="text.secondary">
-                          Diskon
+                          Subtotal
                         </Typography>
-                        <Typography variant="body2" color="error.main">
-                          -{' '}
-                          {discountType === 'percentage'
-                            ? `${discountAmount}%`
-                            : formatRupiah(discountAmount)}
+                        <Typography variant="body2">{formatRupiah(subTotal)}</Typography>
+                      </Stack>
+                      {discountType && discountAmount && (
+                        <Stack direction="row" justifyContent="space-between">
+                          <Typography variant="body2" color="text.secondary">
+                            Diskon
+                          </Typography>
+                          <Typography variant="body2" color="error.main">
+                            -{' '}
+                            {discountType === 'percentage'
+                              ? `${discountAmount}%`
+                              : formatRupiah(discountAmount)}
+                          </Typography>
+                        </Stack>
+                      )}
+                      <Stack direction="row" justifyContent="space-between">
+                        <Typography variant="subtitle2" fontWeight={700}>
+                          Total
+                        </Typography>
+                        <Typography variant="h6" fontWeight={800} color="primary.main">
+                          {formatRupiah(finalGrandTotal)}
                         </Typography>
                       </Stack>
-                    )}
-                    <Stack direction="row" justifyContent="space-between">
-                      <Typography variant="subtitle2" fontWeight={700}>
-                        Total
+                      <Button
+                        variant="contained"
+                        fullWidth
+                        size="large"
+                        onClick={() => setCheckoutOpen(true)}
+                        disabled={isCheckoutDisabled}
+                        startIcon={loading.submit ? null : <IconShoppingCart size={18} />}
+                        sx={{ mt: 1, fontWeight: 800, borderRadius: 2, py: 1.1 }}
+                      >
+                        {loading.submit ? (
+                          <CircularProgress size={20} color="inherit" />
+                        ) : (
+                          `Bayar Sekarang (${formatRupiah(finalGrandTotal)})`
+                        )}
+                      </Button>
+                    </Stack>
+                  </>
+                )}
+              </Paper>
+            </Grid>
+          </Grid>
+
+          {/* Quick variant / satuan modal */}
+          <Dialog
+            open={variantModalOpen}
+            onClose={() => setVariantModalOpen(false)}
+            maxWidth="xs"
+            fullWidth
+            PaperProps={{ sx: { borderRadius: 3 } }}
+          >
+            <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>Pilih Satuan / Varian</DialogTitle>
+            <DialogContent>
+              {activeProductForVariant && (
+                <Box pt={1}>
+                  <Typography variant="subtitle1" fontWeight={700} mb={1}>
+                    {activeProductForVariant.name || activeProductForVariant.product_name}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" display="block" mb={2}>
+                    Pilih jenis satuan atau varian yang ingin ditambahkan ke pesanan.
+                  </Typography>
+
+                  {(activeProductForVariant.product_satuan || []).filter((s) => !s.deleted_at)
+                    .length > 0 && (
+                    <Stack spacing={1} mb={2.5}>
+                      <Typography variant="caption" fontWeight={700} color="text.secondary">
+                        PILIHAN SATUAN:
                       </Typography>
-                      <Typography variant="h6" fontWeight={800} color="primary.main">
-                        {formatRupiah(finalGrandTotal)}
+                      {activeProductForVariant.product_satuan
+                        .filter((s) => !s.deleted_at)
+                        .map((s) => (
+                          <Box
+                            key={s.id}
+                            onClick={() => setVariantSatuan(s)}
+                            p={1.5}
+                            borderRadius={2}
+                            border="1px solid"
+                            borderColor={variantSatuan?.id === s.id ? 'primary.main' : 'divider'}
+                            bgcolor={variantSatuan?.id === s.id ? 'primary.50' : 'background.paper'}
+                            display="flex"
+                            justifyContent="space-between"
+                            alignItems="center"
+                            sx={{ cursor: 'pointer' }}
+                          >
+                            <Typography
+                              variant="body2"
+                              fontWeight={variantSatuan?.id === s.id ? 700 : 500}
+                            >
+                              {s.satuan?.name || 'Satuan'}
+                            </Typography>
+                            <Typography variant="body2" fontWeight={700} color="primary.main">
+                              {formatRupiah(
+                                s.price ||
+                                  activeProductForVariant.price_walkin ||
+                                  activeProductForVariant.price
+                              )}
+                            </Typography>
+                          </Box>
+                        ))}
+                    </Stack>
+                  )}
+
+                  <Box display="flex" justifyContent="space-between" alignItems="center" mt={2}>
+                    <Typography variant="body2" fontWeight={600}>
+                      Jumlah:
+                    </Typography>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <IconButton
+                        size="small"
+                        onClick={() => setVariantQty(Math.max(1, variantQty - 1))}
+                        sx={{ border: '1px solid', borderColor: 'divider' }}
+                      >
+                        <IconMinus fontSize="small" />
+                      </IconButton>
+                      <Typography
+                        variant="body1"
+                        fontWeight={700}
+                        sx={{ minWidth: 30, textAlign: 'center' }}
+                      >
+                        {variantQty}
+                      </Typography>
+                      <IconButton
+                        size="small"
+                        onClick={() => setVariantQty(variantQty + 1)}
+                        sx={{ border: '1px solid', borderColor: 'divider' }}
+                      >
+                        <IconPlus fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                  </Box>
+                </Box>
+              )}
+            </DialogContent>
+            <DialogActions sx={{ p: 2.5 }}>
+              <Button onClick={() => setVariantModalOpen(false)} color="inherit">
+                Batal
+              </Button>
+              <Button
+                variant="contained"
+                onClick={handleConfirmVariantAdd}
+                disabled={loading.addToCart}
+              >
+                {loading.addToCart ? (
+                  <CircularProgress size={18} color="inherit" />
+                ) : (
+                  `Tambahkan (${variantQty})`
+                )}
+              </Button>
+            </DialogActions>
+          </Dialog>
+
+          {/* Room / Table selector dialog */}
+          <Dialog
+            open={roomDialogOpen}
+            onClose={() => setRoomDialogOpen(false)}
+            maxWidth="xs"
+            fullWidth
+            PaperProps={{ sx: { borderRadius: 3 } }}
+          >
+            <DialogTitle sx={{ fontWeight: 800 }}>Pilih Kamar / Meja</DialogTitle>
+            <DialogContent>
+              <Box pt={1}>
+                <Autocomplete
+                  value={
+                    rooms.find((r) => r.guid === selectedRoomId || r.id === selectedRoomId) || null
+                  }
+                  onChange={(_event, newValue) => {
+                    setSelectedRoomId(newValue ? newValue.guid || newValue.id : null)
+                    setRoomDialogOpen(false)
+                  }}
+                  options={rooms}
+                  getOptionLabel={(option) => {
+                    if (option.customer_name)
+                      return `Kamar ${option.room_no} (${option.customer_name})`
+                    return `Kamar / Meja ${option.room_no || option.name || ''}`
+                  }}
+                  isOptionEqualToValue={(option, value) =>
+                    (option.guid || option.id) === (value.guid || value.id)
+                  }
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Cari nomor kamar / tamu..."
+                      fullWidth
+                      size="small"
+                    />
+                  )}
+                />
+              </Box>
+            </DialogContent>
+            <DialogActions sx={{ p: 2 }}>
+              <Button
+                onClick={() => {
+                  setSelectedRoomId(null)
+                  setRoomDialogOpen(false)
+                }}
+                color="inherit"
+              >
+                Reset / Kosongkan
+              </Button>
+              <Button onClick={() => setRoomDialogOpen(false)} variant="contained" color="primary">
+                Tutup
+              </Button>
+            </DialogActions>
+          </Dialog>
+
+          {/* Payment / Checkout modal */}
+          <Dialog
+            open={checkoutOpen}
+            onClose={() => setCheckoutOpen(false)}
+            maxWidth="sm"
+            fullWidth
+            PaperProps={{ sx: { borderRadius: 3 } }}
+          >
+            <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>Pembayaran</DialogTitle>
+            <DialogContent dividers sx={{ pb: 2 }}>
+              <Stack spacing={2}>
+                {/* Total summary */}
+                <Box
+                  sx={{
+                    p: 2,
+                    borderRadius: 2,
+                    bgcolor: 'primary.50',
+                    border: '1px solid',
+                    borderColor: 'primary.light'
+                  }}
+                >
+                  <Stack direction="row" justifyContent="space-between">
+                    <Typography variant="body2" color="text.secondary">
+                      Subtotal
+                    </Typography>
+                    <Typography variant="body2">{formatRupiah(subTotal)}</Typography>
+                  </Stack>
+                  {discountType && discountAmount && (
+                    <Stack direction="row" justifyContent="space-between" mt={0.5}>
+                      <Typography variant="body2" color="text.secondary">
+                        Diskon / Voucher
+                      </Typography>
+                      <Typography variant="body2" color="error.main" fontWeight={700}>
+                        - {formatRupiah(Math.max(0, subTotal - finalGrandTotal))}
                       </Typography>
                     </Stack>
+                  )}
+                  <Divider sx={{ my: 1 }} />
+                  <Stack direction="row" justifyContent="space-between" alignItems="center">
+                    <Typography variant="subtitle1" fontWeight={800}>
+                      Total Belanja
+                    </Typography>
+                    <Typography variant="h6" fontWeight={800} color="primary.main">
+                      {formatRupiah(finalGrandTotal)}
+                    </Typography>
                   </Stack>
-                </>
-              )}
-            </Paper>
+                </Box>
 
-            {/* ── Checkout accordion ── */}
-            <Paper sx={{ borderRadius: 2, overflow: 'hidden' }}>
-              {/* Accordion header */}
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                px={2}
-                py={1.5}
-                sx={{
-                  cursor: 'pointer',
-                  bgcolor: checkoutExpanded ? 'primary.main' : 'background.paper',
-                  color: checkoutExpanded ? 'primary.contrastText' : 'text.primary',
-                  transition: 'background 0.2s'
-                }}
-                onClick={() => setCheckoutExpanded((v) => !v)}
-              >
-                <Typography variant="subtitle2" fontWeight={700}>
-                  Detail Pembayaran &amp; Checkout
-                </Typography>
-                {checkoutExpanded ? <IconChevronUp size={18} /> : <IconChevronDown size={18} />}
-              </Stack>
+                {/* Customer name fallback */}
+                {!customer && (
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="Nama Pelanggan"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <IconUser size={15} />
+                        </InputAdornment>
+                      )
+                    }}
+                  />
+                )}
 
-              {checkoutExpanded && (
-                <Box p={2}>
-                  {/* Customer name fallback */}
-                  {!customer && (
-                    <Box mb={2}>
+                {/* Employee */}
+                <Box>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="flex"
+                    alignItems="center"
+                    gap={0.5}
+                    mb={0.5}
+                  >
+                    <IconUserCheck size={13} /> Karyawan
+                  </Typography>
+                  <Autocomplete
+                    multiple
+                    size="small"
+                    value={selectedEmployees}
+                    onChange={(_event, newValue) => setSelectedEmployees(newValue)}
+                    options={employees}
+                    getOptionLabel={(option) => option.employee_name || ''}
+                    isOptionEqualToValue={(option, value) => option.guid === value.guid}
+                    loading={loading.employees}
+                    renderInput={(params) => (
                       <TextField
-                        fullWidth
-                        size="small"
-                        label="Nama Pelanggan"
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
+                        {...params}
+                        placeholder="Pilih karyawan"
                         InputProps={{
-                          startAdornment: (
-                            <InputAdornment position="start">
-                              <IconUser size={15} />
-                            </InputAdornment>
+                          ...params.InputProps,
+                          endAdornment: (
+                            <>
+                              {loading.employees && <CircularProgress color="inherit" size={14} />}
+                              {params.InputProps.endAdornment}
+                            </>
                           )
                         }}
                       />
-                    </Box>
-                  )}
+                    )}
+                  />
+                </Box>
 
-                  {/* Employee */}
-                  <Box mb={2}>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      display="flex"
-                      alignItems="center"
-                      gap={0.5}
-                      mb={0.5}
-                    >
-                      <IconUserCheck size={13} /> Karyawan
-                    </Typography>
-                    <Autocomplete
-                      multiple
-                      size="small"
-                      value={selectedEmployees}
-                      onChange={(_event, newValue) => setSelectedEmployees(newValue)}
-                      options={employees}
-                      getOptionLabel={(option) => option.employee_name || ''}
-                      isOptionEqualToValue={(option, value) => option.guid === value.guid}
-                      loading={loading.employees}
-                      renderInput={(params) => (
+                {/* Discount */}
+                <Box>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="flex"
+                    alignItems="center"
+                    gap={0.5}
+                    mb={0.5}
+                  >
+                    <IconDiscount size={13} /> Diskon
+                  </Typography>
+                  <Stack direction="row" spacing={1}>
+                    <FormControl size="small" sx={{ minWidth: 140 }}>
+                      <Select value={discountType} onChange={handleDiscountTypeChange} displayEmpty>
+                        <MenuItem value="">
+                          <em>Tanpa diskon</em>
+                        </MenuItem>
+                        <MenuItem value="percentage">% Persen</MenuItem>
+                        <MenuItem value="nominal">Rp Nominal</MenuItem>
+                        <MenuItem value="voucher">Voucher Diskon</MenuItem>
+                      </Select>
+                    </FormControl>
+                    {discountType === 'voucher' ? (
+                      <Stack direction="row" spacing={1} sx={{ flex: 1 }}>
                         <TextField
-                          {...params}
-                          placeholder="Pilih karyawan"
-                          InputProps={{
-                            ...params.InputProps,
-                            endAdornment: (
-                              <>
-                                {loading.employees && (
-                                  <CircularProgress color="inherit" size={14} />
-                                )}
-                                {params.InputProps.endAdornment}
-                              </>
-                            )
-                          }}
+                          size="small"
+                          placeholder="Masukkan kode voucher"
+                          value={voucherCode}
+                          onChange={handleVoucherCodeChange}
+                          sx={{ flex: 1 }}
                         />
-                      )}
-                    />
-                  </Box>
-
-                  <Divider sx={{ mb: 2 }} />
-
-                  {/* Discount */}
-                  <Box mb={2}>
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      display="flex"
-                      alignItems="center"
-                      gap={0.5}
-                      mb={0.5}
-                    >
-                      <IconDiscount size={13} /> Diskon
-                    </Typography>
-                    <Stack direction="row" spacing={1}>
-                      <FormControl size="small" sx={{ minWidth: 140 }}>
-                        <Select
-                          value={discountType}
-                          onChange={handleDiscountTypeChange}
-                          displayEmpty
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={handleApplyVoucher}
+                          disabled={!!appliedVoucher}
                         >
-                          <MenuItem value="">
-                            <em>Tanpa diskon</em>
-                          </MenuItem>
-                          <MenuItem value="percentage">% Persen</MenuItem>
-                          <MenuItem value="nominal">Rp Nominal</MenuItem>
-                        </Select>
-                      </FormControl>
-                      {discountType && (
+                          {appliedVoucher ? 'Terkunci' : 'Terapkan'}
+                        </Button>
+                      </Stack>
+                    ) : (
+                      discountType && (
                         <TextField
                           size="small"
                           flex={1}
@@ -1009,258 +1175,240 @@ export const CreateTransactionPage = () => {
                           type="number"
                           sx={{ flex: 1 }}
                         />
-                      )}
-                    </Stack>
-                  </Box>
-
-                  <Divider sx={{ mb: 2 }} />
-
-                  {/* Payment method — pill buttons */}
-                  <Box mb={2}>
-                    <Typography variant="caption" color="text.secondary" mb={0.5} display="block">
-                      Metode Pembayaran
-                    </Typography>
-                    <Stack direction="row" spacing={1} mb={1.5}>
-                      {['Cash', 'bank_transfer', 'debit_credit'].map((m) => (
-                        <Button
-                          key={m}
-                          size="small"
-                          variant={paymentMethod === m ? 'contained' : 'outlined'}
-                          onClick={() => handlePaymentMethodChange({ target: { value: m } })}
-                          startIcon={PAYMENT_ICONS[m]}
-                          sx={{ flex: 1, borderRadius: 3, fontSize: 11, fontWeight: 700 }}
-                        >
-                          {PAYMENT_LABELS[m]}
-                        </Button>
-                      ))}
-                    </Stack>
-
-                    {/* Status */}
-                    <FormControl fullWidth size="small">
-                      <InputLabel>Status Pembayaran</InputLabel>
-                      <Select
-                        value={status}
-                        onChange={handleStatusChange}
-                        label="Status Pembayaran"
-                      >
-                        {paymentMethod === 'Cash' && (
-                          <MenuItem value="SUBMIT">Belum Bayar</MenuItem>
-                        )}
-                        <MenuItem value="PAID">Sudah Bayar</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Box>
-
-                  {/* Bank transfer fields */}
-                  {paymentMethod === 'bank_transfer' && status === 'PAID' && (
-                    <Box mb={2}>
-                      <Stack spacing={1.5}>
-                        <TextField
-                          size="small"
-                          fullWidth
-                          label="No. Referensi"
-                          value={referenceNumber}
-                          onChange={(e) => setReferenceNumber(e.target.value)}
-                          required
-                        />
-                        <TextField
-                          size="small"
-                          fullWidth
-                          label="Nama Pengirim"
-                          value={senderName}
-                          onChange={(e) => setSenderName(e.target.value)}
-                          required
-                        />
-                        <FormControl fullWidth size="small" required>
-                          <InputLabel>Bank Penerima</InputLabel>
-                          <Select
-                            value={bankRecipient}
-                            onChange={(e) => setBankRecipient(e.target.value)}
-                            label="Bank Penerima"
-                          >
-                            {bankOptions.map((bank) => (
-                              <MenuItem key={bank.id} value={bank.account_no}>
-                                {bank.name} – {bank.account_no}
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                        {/* Bukti upload */}
-                        <Box
-                          {...getRootProps()}
-                          sx={{
-                            p: 2,
-                            textAlign: 'center',
-                            border: '2px dashed',
-                            borderColor: uploadImage ? 'success.main' : 'primary.main',
-                            borderRadius: 2,
-                            bgcolor: uploadImage ? 'success.50' : 'primary.50',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <input {...getInputProps()} />
-                          {uploadImage ? (
-                            <Typography variant="caption" color="success.main" fontWeight={600}>
-                              ✓ {uploadImage.name}
-                            </Typography>
-                          ) : (
-                            <Typography variant="caption" color="primary.main">
-                              Klik atau drag bukti transfer
-                            </Typography>
-                          )}
-                        </Box>
-                      </Stack>
-                    </Box>
-                  )}
-
-                  {/* Debit/Credit fields */}
-                  {paymentMethod === 'debit_credit' && status === 'PAID' && (
-                    <Box mb={2}>
-                      <Stack spacing={1.5}>
-                        <FormControl fullWidth size="small" required>
-                          <InputLabel>Tipe Kartu</InputLabel>
-                          <Select
-                            value={cardType}
-                            onChange={(e) => setCardType(e.target.value)}
-                            label="Tipe Kartu"
-                          >
-                            <MenuItem value="debit">Debit</MenuItem>
-                            <MenuItem value="credit">Kredit</MenuItem>
-                          </Select>
-                        </FormControl>
-                        <TextField
-                          size="small"
-                          fullWidth
-                          label="Approval Code"
-                          value={approvalCode}
-                          onChange={(e) => setApprovalCode(e.target.value)}
-                          required
-                        />
-                        <TextField
-                          size="small"
-                          fullWidth
-                          label="Trace Number"
-                          value={traceNumber}
-                          onChange={(e) => setTraceNumber(e.target.value)}
-                          required
-                        />
-                        <TextField
-                          size="small"
-                          fullWidth
-                          label="No. Referensi"
-                          value={referenceNumber}
-                          onChange={(e) => setReferenceNumber(e.target.value)}
-                          required
-                        />
-                      </Stack>
-                    </Box>
-                  )}
-
-                  {/* Cash amount paid */}
-                  {paymentMethod === 'Cash' && status === 'PAID' && (
-                    <Box mb={2}>
-                      <TextField
-                        fullWidth
-                        size="small"
-                        label="Jumlah Bayar"
-                        value={amountPaid}
-                        onChange={handleAmountPaidChange}
-                        onKeyPress={(e) => {
-                          if (!/[0-9]/.test(e.key)) e.preventDefault()
-                        }}
-                        InputProps={{
-                          startAdornment: <InputAdornment position="start">Rp</InputAdornment>
-                        }}
-                      />
-                      {change > 0 && (
-                        <Stack direction="row" justifyContent="space-between" mt={1} px={0.5}>
-                          <Typography variant="caption" color="text.secondary">
-                            Kembalian
-                          </Typography>
-                          <Typography variant="subtitle2" color="success.main" fontWeight={700}>
-                            {formatRupiah(change)}
-                          </Typography>
-                        </Stack>
-                      )}
-                    </Box>
-                  )}
-
-                  {/* Notes */}
-                  <Box mb={2}>
+                      )
+                    )}
+                  </Stack>
+                  {appliedVoucher && (
                     <Typography
                       variant="caption"
-                      color="text.secondary"
-                      display="flex"
-                      alignItems="center"
-                      gap={0.5}
-                      mb={0.5}
+                      color="success.main"
+                      display="block"
+                      mt={0.5}
+                      fontWeight={600}
                     >
-                      <IconNotes size={13} /> Catatan
+                      ✓ {appliedVoucher.voucher_code} ({discountAmount}
+                      {appliedVoucher.type === 'percentage' ? '%' : ' Rp'})
                     </Typography>
-                    <Stack spacing={1}>
-                      <TextField
+                  )}
+                </Box>
+
+                {/* Payment method */}
+                <Box>
+                  <Typography variant="caption" color="text.secondary" mb={0.5} display="block">
+                    Metode Pembayaran
+                  </Typography>
+                  <Stack direction="row" spacing={1} mb={1.5}>
+                    {['Cash', 'bank_transfer', 'debit_credit', 'qris'].map((m) => (
+                      <Button
+                        key={m}
                         size="small"
-                        fullWidth
-                        multiline
-                        rows={2}
-                        label="Catatan Pelanggan"
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                      />
-                      <TextField
-                        size="small"
-                        fullWidth
-                        multiline
-                        rows={2}
-                        label="Catatan Internal"
-                        value={notesInternal}
-                        onChange={(e) => setNotesInternal(e.target.value)}
-                      />
-                    </Stack>
+                        variant={paymentMethod === m ? 'contained' : 'outlined'}
+                        onClick={() => handlePaymentMethodChange({ target: { value: m } })}
+                        startIcon={PAYMENT_ICONS[m]}
+                        sx={{ flex: 1, borderRadius: 3, fontSize: 11, fontWeight: 700 }}
+                      >
+                        {PAYMENT_LABELS[m]}
+                      </Button>
+                    ))}
+                  </Stack>
+                  <FormControl fullWidth size="small">
+                    <InputLabel>Status Pembayaran</InputLabel>
+                    <Select value={status} onChange={handleStatusChange} label="Status Pembayaran">
+                      {paymentMethod === 'Cash' && <MenuItem value="SUBMIT">Belum Bayar</MenuItem>}
+                      <MenuItem value="PAID">Sudah Bayar</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Box>
+
+                {/* Bank transfer fields */}
+                {paymentMethod === 'bank_transfer' && status === 'PAID' && (
+                  <Stack spacing={1.5}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      label="No. Referensi"
+                      value={referenceNumber}
+                      onChange={(e) => setReferenceNumber(e.target.value)}
+                      required
+                    />
+                    <TextField
+                      size="small"
+                      fullWidth
+                      label="Nama Pengirim"
+                      value={senderName}
+                      onChange={(e) => setSenderName(e.target.value)}
+                      required
+                    />
+                    <FormControl fullWidth size="small" required>
+                      <InputLabel>Bank Penerima</InputLabel>
+                      <Select
+                        value={bankRecipient}
+                        onChange={(e) => setBankRecipient(e.target.value)}
+                        label="Bank Penerima"
+                      >
+                        {bankOptions.map((bank) => (
+                          <MenuItem key={bank.id} value={bank.account_no}>
+                            {bank.name} – {bank.account_no}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <Box
+                      {...getRootProps()}
+                      sx={{
+                        p: 2,
+                        textAlign: 'center',
+                        border: '2px dashed',
+                        borderColor: uploadImage ? 'success.main' : 'primary.main',
+                        borderRadius: 2,
+                        bgcolor: uploadImage ? 'success.50' : 'primary.50',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <input {...getInputProps()} />
+                      {uploadImage ? (
+                        <Typography variant="caption" color="success.main" fontWeight={600}>
+                          ✓ {uploadImage.name}
+                        </Typography>
+                      ) : (
+                        <Typography variant="caption" color="primary.main">
+                          Klik atau drag bukti transfer
+                        </Typography>
+                      )}
+                    </Box>
+                  </Stack>
+                )}
+
+                {/* Debit/Credit fields */}
+                {paymentMethod === 'debit_credit' && status === 'PAID' && (
+                  <Stack spacing={1.5}>
+                    <FormControl fullWidth size="small" required>
+                      <InputLabel>Tipe Kartu</InputLabel>
+                      <Select
+                        value={cardType}
+                        onChange={(e) => setCardType(e.target.value)}
+                        label="Tipe Kartu"
+                      >
+                        <MenuItem value="debit">Debit</MenuItem>
+                        <MenuItem value="credit">Kredit</MenuItem>
+                      </Select>
+                    </FormControl>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      label="Approval Code"
+                      value={approvalCode}
+                      onChange={(e) => setApprovalCode(e.target.value)}
+                      required
+                    />
+                    <TextField
+                      size="small"
+                      fullWidth
+                      label="Trace Number"
+                      value={traceNumber}
+                      onChange={(e) => setTraceNumber(e.target.value)}
+                      required
+                    />
+                    <TextField
+                      size="small"
+                      fullWidth
+                      label="No. Referensi"
+                      value={referenceNumber}
+                      onChange={(e) => setReferenceNumber(e.target.value)}
+                      required
+                    />
+                  </Stack>
+                )}
+
+                {/* Cash amount paid */}
+                {paymentMethod === 'Cash' && status === 'PAID' && (
+                  <Box>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="Jumlah Bayar"
+                      value={amountPaid}
+                      onChange={handleAmountPaidChange}
+                      onKeyPress={(e) => {
+                        if (!/[0-9]/.test(e.key)) e.preventDefault()
+                      }}
+                      InputProps={{
+                        startAdornment: <InputAdornment position="start">Rp</InputAdornment>
+                      }}
+                    />
+                    {change > 0 && (
+                      <Stack direction="row" justifyContent="space-between" mt={1} px={0.5}>
+                        <Typography variant="caption" color="text.secondary">
+                          Kembalian
+                        </Typography>
+                        <Typography variant="subtitle2" color="success.main" fontWeight={700}>
+                          {formatRupiah(change)}
+                        </Typography>
+                      </Stack>
+                    )}
                   </Box>
+                )}
 
-                  {/* Checkout button */}
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    fullWidth
-                    size="large"
-                    onClick={handleSubmit}
-                    disabled={isCheckoutDisabled}
-                    sx={{ borderRadius: 2, fontWeight: 700, py: 1.5, fontSize: 15 }}
+                {/* Notes */}
+                <Box>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="flex"
+                    alignItems="center"
+                    gap={0.5}
+                    mb={0.5}
                   >
-                    {loading.submit ? (
-                      <CircularProgress size={22} color="inherit" />
-                    ) : (
-                      `💳 Proses Pembayaran${cartItems.length > 0 ? ` · ${formatRupiah(finalGrandTotal)}` : ''}`
-                    )}
-                  </Button>
+                    <IconNotes size={13} /> Catatan
+                  </Typography>
+                  <Stack spacing={1}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      multiline
+                      rows={2}
+                      label="Catatan Pelanggan"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                    />
+                    <TextField
+                      size="small"
+                      fullWidth
+                      multiline
+                      rows={2}
+                      label="Catatan Internal"
+                      value={notesInternal}
+                      onChange={(e) => setNotesInternal(e.target.value)}
+                    />
+                  </Stack>
                 </Box>
-              )}
-
-              {/* Quick checkout when accordion collapsed */}
-              {!checkoutExpanded && (
-                <Box px={2} pb={2}>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    fullWidth
-                    size="large"
-                    onClick={handleSubmit}
-                    disabled={isCheckoutDisabled}
-                    sx={{ borderRadius: 2, fontWeight: 700, py: 1.5, fontSize: 15 }}
-                  >
-                    {loading.submit ? (
-                      <CircularProgress size={22} color="inherit" />
-                    ) : (
-                      `💳 Bayar${cartItems.length > 0 ? ` · ${formatRupiah(finalGrandTotal)}` : ''}`
-                    )}
-                  </Button>
-                </Box>
-              )}
-            </Paper>
-          </Grid>
-        </Grid>
+              </Stack>
+            </DialogContent>
+            <DialogActions sx={{ p: 2.5 }}>
+              <Button onClick={() => setCheckoutOpen(false)} color="inherit">
+                Batal
+              </Button>
+              <Button
+                variant="contained"
+                color="primary"
+                fullWidth
+                size="large"
+                onClick={async () => {
+                  await handleSubmit()
+                  setCheckoutOpen(false)
+                }}
+                disabled={isCheckoutDisabled}
+                sx={{ borderRadius: 2, fontWeight: 700, py: 1.5 }}
+              >
+                {loading.submit ? (
+                  <CircularProgress size={22} color="inherit" />
+                ) : (
+                  `Bayar Sekarang · ${formatRupiah(finalGrandTotal)}`
+                )}
+              </Button>
+            </DialogActions>
+          </Dialog>
+        </>
       )}
 
       {/* ================================================================
