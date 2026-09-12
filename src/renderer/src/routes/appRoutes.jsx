@@ -5,6 +5,7 @@ import {
   HomePage,
   RatePlanPage,
   ProductCalendarPage,
+  ProductAllotmentManagerPage,
   ExpensesPage,
   DetailExpensesPage,
   ExpensesCategoryPage,
@@ -179,6 +180,13 @@ export const appRoutes = [
   {
     path: '/product/calendar',
     element: <ProductCalendarPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/allotment-manager',
+    element: <ProductAllotmentManagerPage />,
     active: true,
     protected: true,
     redirectTo: '/login'
