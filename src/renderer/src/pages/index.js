@@ -33,6 +33,7 @@ import { ProductCategoryPage } from './productsPage/category'
 import { RatePlanPage } from './productsPage/rate-plan'
 import { ProductCalendarPage } from './productsPage/calendar'
 import { ProductAllotmentManagerPage } from './productsPage/allotment-manager'
+import { DynamicPricingSettingsPage } from './productsPage/dynamic-pricing-settings'
 import { TransactionActivityPage } from './otherPage/transactionActivity'
 import { RoomActivityPage } from './settingPage/room/activity'
 import { SettingReceiptPage } from './settingPage/receipt'
@@ -89,6 +90,7 @@ export {
   RatePlanPage,
   ProductCalendarPage,
   ProductAllotmentManagerPage,
+  DynamicPricingSettingsPage,
   TransactionActivityPage,
   RoomActivityPage,
   SettingReceiptPage,
