@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useState, useEffect, useMemo } from 'react'
 import {
   Box,
@@ -26,11 +27,44 @@ import {
   getAvailableRoutes,
   isRouteAvailable as checkRouteAvailable
 } from '@renderer/routes/routeHelper'
+import { buildMenu } from '@renderer/utils/menu'
 
 const DRAWER_WIDTH = 280
 const DRAWER_WIDTH_COLLAPSED = 72
 
-// eslint-disable-next-line react/prop-types
+const LetterIcon = ({ title }) => (
+  <Box
+    sx={{
+      width: 20,
+      height: 20,
+      borderRadius: 1,
+      bgcolor: 'primary.main',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center'
+    }}
+  >
+    <Typography sx={{ fontSize: 12, color: 'white', fontWeight: 600 }}>
+      {title?.charAt(0) || '?'}
+    </Typography>
+  </Box>
+)
+
+const SoonChip = () => (
+  <Chip
+    label="Soon"
+    size="small"
+    sx={{
+      height: 18,
+      fontSize: '0.6rem',
+      fontWeight: 600,
+      bgcolor: 'warning.light',
+      color: 'warning.dark',
+      borderRadius: 1
+    }}
+  />
+)
+
 export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
   const navigate = useNavigate()
   const location = useLocation()
@@ -50,6 +84,11 @@ export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
   const checkRouteExists = (path) => {
     return checkRouteAvailable(path, availableRoutes)
   }
+  const menuLinks = useMemo(
+    () => new Set(JSON.stringify(menus).match(/(?<="href":")[^"]+/g) || []),
+    [menus]
+  )
+
   /* ================= FETCH SIDEBAR ================= */
   useEffect(() => {
     const fetchSidebar = async () => {
@@ -60,7 +99,6 @@ export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
 
       try {
         // Service sudah handle caching, tidak perlu forceRefresh
-        // eslint-disable-next-line react/prop-types
         const res = await sidebarService.getAllSidebar()
         setSidebars(res.data)
       } catch (err) {
@@ -79,105 +117,28 @@ export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
   useEffect(() => {
     if (!sidebars?.length) return
 
-    const outletCategoryId =
-      typeof window !== 'undefined' ? Number(localStorage.getItem('outletCategoryId')) : null
-
-    const excludedLinks = [
-      '/transaction/create',
-      '/transaction/instore',
-      '/product/add',
-      '/transaction/invoice/create',
-      '/transaction/do/create',
-      '/transaction/guest',
-      'mobile'
-    ]
-
-    if (outletCategoryId !== 1) {
-      excludedLinks.push('/dashboard/frontoffice', '/transaction/ota', '/dashboard/density')
-    }
-
-    const processChildren = (childs = []) =>
-      childs
-        .filter((c) => c?.link && !excludedLinks.includes(c.link.trim().toLowerCase()))
-        .map((c) => ({
-          id: c.id,
-          title: c.name,
-          href: c.link,
-          icon: (
-            <Box
-              sx={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                bgcolor: 'currentColor'
-              }}
-            />
-          ),
-          ...(c.childs?.length && {
-            children: processChildren(c.childs)
-          })
-        }))
-
-    const modules = sidebars[0]?.role?.modules || []
-    const result = []
-
-    modules.forEach((m) => {
-      const link = m.link?.trim().toLowerCase()
-      if (excludedLinks.includes(link)) return
-
-      if (link === '#group') {
-        result.push({
-          navlabel: true,
-          subheader: m.name
-        })
-      } else {
-        result.push({
-          id: m.id,
-          title: m.name,
-          href: m.link,
-          icon: (
-            <Box
-              sx={{
-                width: 20,
-                height: 20,
-                borderRadius: 1,
-                bgcolor: 'primary.main',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <Typography sx={{ fontSize: 12, color: 'white', fontWeight: 600 }}>
-                {m.name?.charAt(0) || '?'}
-              </Typography>
-            </Box>
-          ),
-          ...(m.childs?.length && {
-            children: processChildren(m.childs)
-          })
-        })
-      }
-    })
-
+    const result = buildMenu(
+      sidebars[0]?.role?.modules || [],
+      localStorage.getItem('outletCategoryId')
+    )
     setMenus(result)
 
-    // Auto expand menu yang memiliki active child
-    const activeMenuIds = []
-    result.forEach((item) => {
-      if (item.children?.some((child) => isActive(child.href))) {
-        activeMenuIds.push(String(item.id))
-      }
-    })
-    setExpandedMenus(activeMenuIds)
+    // Auto expand semua induk dari menu yang sedang aktif
+    const opened = []
+    const walk = (item) => {
+      const found = (item.children || []).map(walk).some(Boolean)
+      if (found) opened.push(String(item.id))
+      return found || isActive(item.href)
+    }
+    result.forEach(walk)
+    setExpandedMenus(opened)
   }, [sidebars, pathname])
 
   const toggleDrawer = () => {
     setOpen(!open)
   }
 
-  const handleMenuClick = (menuId, hasChildren) => {
-    if (!hasChildren) return
-
+  const handleMenuClick = (menuId) => {
     if (expandedMenus.includes(menuId)) {
       setExpandedMenus(expandedMenus.filter((id) => id !== menuId))
     } else {
@@ -193,11 +154,75 @@ export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
 
   const isActive = (path) => {
     if (!path) return false
-    return location.pathname === path || location.pathname.startsWith(path + '/')
+    if (location.pathname === path) return true
+    // Halaman turunan (mis. detail) tetap menyalakan menu induknya bila tidak punya menu sendiri
+    return location.pathname.startsWith(path + '/') && !menuLinks.has(location.pathname)
   }
 
   const isMenuExpanded = (menuId) => {
     return expandedMenus.includes(menuId)
+  }
+
+  // Sub-menu boleh bertingkat, mis. Karyawan > Presensi > Riwayat
+  const renderChild = (item, depth) => {
+    const itemId = String(item.id)
+    const hasChildren = item.children?.length > 0
+    const active = !hasChildren && isActive(item.href)
+    const routeExists = hasChildren || checkRouteExists(item.href)
+
+    return (
+      <Box key={itemId}>
+        <ListItem disablePadding sx={{ mb: 0.3 }}>
+          <ListItemButton
+            onClick={() => (hasChildren ? handleMenuClick(itemId) : handleNavigation(item.href))}
+            disabled={!routeExists}
+            sx={{
+              borderRadius: 2,
+              mx: 1,
+              pl: 3 + depth * 3,
+              pr: 2,
+              py: 0.8,
+              bgcolor: active ? 'primary.light' : 'transparent',
+              '&:hover': { bgcolor: active ? 'primary.light' : 'action.hover' },
+              opacity: routeExists ? 1 : 0.6
+            }}
+          >
+            <Box
+              sx={{
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                bgcolor: active ? 'primary.main' : 'text.secondary',
+                mr: 2,
+                flexShrink: 0
+              }}
+            />
+            <ListItemText
+              primary={item.title}
+              primaryTypographyProps={{
+                fontSize: 13,
+                fontWeight: active ? 600 : 400,
+                color: active ? 'primary.main' : 'text.primary'
+              }}
+            />
+            {hasChildren &&
+              (isMenuExpanded(itemId) ? (
+                <ExpandLess sx={{ fontSize: 18 }} />
+              ) : (
+                <ExpandMore sx={{ fontSize: 18 }} />
+              ))}
+            {!routeExists && <SoonChip />}
+          </ListItemButton>
+        </ListItem>
+        {hasChildren && (
+          <Collapse in={isMenuExpanded(itemId)} timeout="auto" unmountOnExit>
+            <List component="div" disablePadding>
+              {item.children.map((child) => renderChild(child, depth + 1))}
+            </List>
+          </Collapse>
+        )}
+      </Box>
+    )
   }
 
   return (
@@ -298,26 +323,24 @@ export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
               }
 
               const menuId = String(menuItem.id || index)
-              const isExpanded = isMenuExpanded(menuId)
-              const hasChildren = menuItem.children && menuItem.children.length > 0
+              const hasChildren = menuItem.children?.length > 0
+              const active = !hasChildren && isActive(menuItem.href)
+              const routeExists = hasChildren || checkRouteExists(menuItem.href)
 
-              // Menu item without children
-              if (!hasChildren) {
-                const routeExists = checkRouteExists(menuItem.href)
-
-                return (
-                  <ListItem key={menuId} disablePadding sx={{ mb: 0.5 }}>
+              return (
+                <Box key={menuId}>
+                  <ListItem disablePadding sx={{ mb: 0.5 }}>
                     <ListItemButton
-                      onClick={() => routeExists && handleNavigation(menuItem.href)}
+                      onClick={() =>
+                        hasChildren ? handleMenuClick(menuId) : handleNavigation(menuItem.href)
+                      }
                       disabled={!routeExists}
                       sx={{
                         borderRadius: 2,
                         mx: 1,
                         px: 2,
-                        bgcolor: isActive(menuItem.href) ? 'primary.light' : 'transparent',
-                        '&:hover': {
-                          bgcolor: isActive(menuItem.href) ? 'primary.light' : 'action.hover'
-                        },
+                        bgcolor: active ? 'primary.light' : 'transparent',
+                        '&:hover': { bgcolor: active ? 'primary.light' : 'action.hover' },
                         justifyContent: open ? 'initial' : 'center',
                         opacity: routeExists ? 1 : 0.6
                       }}
@@ -327,10 +350,10 @@ export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
                           minWidth: 0,
                           mr: open ? 2 : 'auto',
                           justifyContent: 'center',
-                          color: isActive(menuItem.href) ? 'primary.main' : 'text.secondary'
+                          color: active ? 'primary.main' : 'text.secondary'
                         }}
                       >
-                        {menuItem.icon}
+                        <LetterIcon title={menuItem.title} />
                       </ListItemIcon>
                       {open && (
                         <>
@@ -338,140 +361,29 @@ export const Sidebar = ({ logo, onLogout, sidebarService, appRoutes = [] }) => {
                             primary={menuItem.title}
                             primaryTypographyProps={{
                               fontSize: 14,
-                              fontWeight: isActive(menuItem.href) ? 600 : 400,
-                              color: isActive(menuItem.href) ? 'primary.main' : 'text.primary'
+                              fontWeight: active ? 600 : hasChildren ? 500 : 400,
+                              color: active ? 'primary.main' : 'text.primary'
                             }}
                           />
-                          {!routeExists && (
-                            <Chip
-                              label="Soon"
-                              size="small"
-                              sx={{
-                                height: 20,
-                                fontSize: '0.65rem',
-                                fontWeight: 600,
-                                bgcolor: 'warning.light',
-                                color: 'warning.dark',
-                                borderRadius: 1
-                              }}
-                            />
-                          )}
-                        </>
-                      )}
-                    </ListItemButton>
-                  </ListItem>
-                )
-              }
-
-              // Menu item with children (expandable)
-              return (
-                <Box key={menuId}>
-                  <ListItem disablePadding sx={{ mb: 0.5 }}>
-                    <ListItemButton
-                      onClick={() => handleMenuClick(menuId, hasChildren)}
-                      sx={{
-                        borderRadius: 2,
-                        mx: 1,
-                        px: 2,
-                        justifyContent: open ? 'initial' : 'center'
-                      }}
-                    >
-                      <ListItemIcon
-                        sx={{
-                          minWidth: 0,
-                          mr: open ? 2 : 'auto',
-                          justifyContent: 'center',
-                          color: 'text.secondary'
-                        }}
-                      >
-                        {menuItem.icon}
-                      </ListItemIcon>
-                      {open && (
-                        <>
-                          <ListItemText
-                            primary={menuItem.title}
-                            primaryTypographyProps={{
-                              fontSize: 14,
-                              fontWeight: 500,
-                              color: 'text.primary'
-                            }}
-                          />
-                          {isExpanded ? (
-                            <ExpandLess sx={{ fontSize: 20 }} />
-                          ) : (
-                            <ExpandMore sx={{ fontSize: 20 }} />
-                          )}
+                          {hasChildren &&
+                            (isMenuExpanded(menuId) ? (
+                              <ExpandLess sx={{ fontSize: 20 }} />
+                            ) : (
+                              <ExpandMore sx={{ fontSize: 20 }} />
+                            ))}
+                          {!routeExists && <SoonChip />}
                         </>
                       )}
                     </ListItemButton>
                   </ListItem>
 
-                  {/* Submenu Items */}
-                  <Collapse in={isExpanded && open} timeout="auto" unmountOnExit>
-                    <List component="div" disablePadding>
-                      {menuItem.children?.map((child, childIndex) => {
-                        const childRouteExists = checkRouteExists(child.href)
-
-                        return (
-                          <ListItem
-                            key={`${menuId}-child-${childIndex}`}
-                            disablePadding
-                            sx={{ mb: 0.3 }}
-                          >
-                            <ListItemButton
-                              onClick={() => childRouteExists && handleNavigation(child.href)}
-                              disabled={!childRouteExists}
-                              sx={{
-                                borderRadius: 2,
-                                mx: 1,
-                                pl: 6,
-                                pr: 2,
-                                py: 0.8,
-                                bgcolor: isActive(child.href) ? 'primary.light' : 'transparent',
-                                '&:hover': {
-                                  bgcolor: isActive(child.href) ? 'primary.light' : 'action.hover'
-                                },
-                                opacity: childRouteExists ? 1 : 0.6
-                              }}
-                            >
-                              <Box
-                                sx={{
-                                  width: 6,
-                                  height: 6,
-                                  borderRadius: '50%',
-                                  bgcolor: isActive(child.href) ? 'primary.main' : 'text.secondary',
-                                  mr: 2,
-                                  flexShrink: 0
-                                }}
-                              />
-                              <ListItemText
-                                primary={child.title}
-                                primaryTypographyProps={{
-                                  fontSize: 13,
-                                  fontWeight: isActive(child.href) ? 600 : 400,
-                                  color: isActive(child.href) ? 'primary.main' : 'text.primary'
-                                }}
-                              />
-                              {!childRouteExists && (
-                                <Chip
-                                  label="Soon"
-                                  size="small"
-                                  sx={{
-                                    height: 18,
-                                    fontSize: '0.6rem',
-                                    fontWeight: 600,
-                                    bgcolor: 'warning.light',
-                                    color: 'warning.dark',
-                                    borderRadius: 1
-                                  }}
-                                />
-                              )}
-                            </ListItemButton>
-                          </ListItem>
-                        )
-                      })}
-                    </List>
-                  </Collapse>
+                  {hasChildren && (
+                    <Collapse in={isMenuExpanded(menuId) && open} timeout="auto" unmountOnExit>
+                      <List component="div" disablePadding>
+                        {menuItem.children.map((child) => renderChild(child, 1))}
+                      </List>
+                    </Collapse>
+                  )}
                 </Box>
               )
             })}

@@ -15,6 +15,11 @@ const OfficeService = () => {
       guid
         ? api.put(`/trx-service/monthlytarget/${guid}`, body)
         : api.post('/trx-service/monthlytarget', body),
+    getRooms: (params) => get('/product-service/v2/rooms', params),
+    getStays: (params) => get('/trx-service/v4/history-transaction', params),
+    // Beberapa template diunduh dengan POST, mengikuti web
+    downloadTemplate: async (url, method) =>
+      (await api.request({ url, method, responseType: 'blob' })).data,
     getStockBalance: (params) => get('/product-service/product-list-stock', params),
     getGroupOmset: (params) => get('/trx-service/dnagroup', params)
   }

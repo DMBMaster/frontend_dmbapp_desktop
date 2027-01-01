@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Autocomplete,
   Box,
@@ -72,10 +72,21 @@ const Select = ({ options, ...props }) => (
 const GuestTransactionPage = () => {
   useCashierGuard()
   const navigate = useNavigate()
+  // Diisi saat dibuka dari Room Chart
+  const { state: prefill } = useLocation()
   const notify = useNotify()
   const service = BookingService()
   const media = MediaService()
-  const [form, setForm] = useState(initialForm)
+  const [form, setForm] = useState(() => {
+    const base = initialForm()
+    if (!prefill?.checkIn) return base
+    return {
+      ...base,
+      checkIn: prefill.checkIn,
+      checkOut: prefill.checkOut,
+      rooms: [{ ...emptyRoom(), roomType: prefill.roomType || '' }]
+    }
+  })
   const [search, setSearch] = useState('')
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)

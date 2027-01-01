@@ -22,6 +22,7 @@ const TrackerService = () => {
           responseType: 'blob'
         })
       ).data,
+    getTransactions: (params) => list(`${BASE}/transactions`, params),
     writeOff: (body) =>
       create(`${BASE}/transactions`, { ...body, type: 'WRITE_OFF', from_outlet_id: outletId() }),
     transform: (body) => api.post(`${BASE}/transform`, body),

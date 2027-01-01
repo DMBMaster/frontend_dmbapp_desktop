@@ -123,6 +123,9 @@ import {
   TargetPage,
   StockPrintPage,
   DnaGroupPage,
+  RoomChartPage,
+  ImportTemplatePage,
+  TrackerTransactionsPage,
   ReportVisitPage,
   InvoicePage,
   CreateInvoicePage,
@@ -1280,6 +1283,27 @@ export const appRoutes = [
   {
     path: '/dashboard/dnagroup',
     element: <DnaGroupPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/dashboard/frontoffice/calendar',
+    element: <RoomChartPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/template',
+    element: <ImportTemplatePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/tracker/transactions',
+    element: <TrackerTransactionsPage />,
     active: true,
     protected: true,
     redirectTo: '/login'

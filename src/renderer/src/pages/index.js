@@ -160,7 +160,14 @@ import TargetPage from './otherPage/target'
 import StockPrintPage from './productsPage/stockPrint'
 import DnaGroupPage from './homePage/dnaGroup'
 
+import RoomChartPage from './homePage/roomChart'
+import ImportTemplatePage from './otherPage/importTemplate'
+import TrackerTransactionsPage from './trackerPage/transactions'
+
 export {
+  RoomChartPage,
+  ImportTemplatePage,
+  TrackerTransactionsPage,
   XenplatformApprovalPage,
   TargetPage,
   StockPrintPage,
