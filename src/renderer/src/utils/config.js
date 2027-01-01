@@ -29,4 +29,5 @@ export const DISCORD_WEBHOOK_URL = atob(
   ].join('')
 )
 
-export const testingRoutes = ['/setting/lock-card']
+// export const testingRoutes = ['/setting/lock-card']
+export const testingRoutes = []

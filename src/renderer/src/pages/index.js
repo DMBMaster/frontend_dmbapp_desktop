@@ -1,168 +1,323 @@
-import { ExpensesPage } from './expensesPage'
-import { DetailExpensesPage } from './expensesPage/detail'
-import { ExpensesCategoryPage } from './expensesPage/category'
-import { HomePage } from './homePage'
-import { FrontOfficeDashboardPage } from './homePage/frontOffice'
-import { InfoAppPage } from './infoAppPage'
-import { LoginPage } from './loginPage'
-import { ProductPage } from './productsPage/list'
-import { DiscountPage } from './productsPage/discount'
-import { AddProductPage } from './productsPage/add'
-import { DetailTransactionPage } from './transactionPage/detail'
-import { HistoryTransactionPage } from './transactionPage/history'
-import { InstoreTransactionPage } from './transactionPage/instore'
-import { EditProductPage } from './productsPage/edit'
-import { CreateTransactionPage } from './transactionPage/create'
-import { DetailProductPage } from './productsPage/detail'
-import { ListEmployeePage } from './employeePage/list'
-import { ShiftEmployeePage } from './employeePage/shift'
-import { CalenderShiftEmployeePage } from './employeePage/shift/calender'
-import { ScheduleEmployeePage } from './employeePage/schedule'
-import { PurchaseRequestPage } from './inventoryPage/purchase/request'
+// Setiap halaman dipisah dan baru dimuat saat dibuka, agar aplikasi cepat dibuka
+import { lazy } from 'react'
+const ExpensesPage = lazy(() => import('./expensesPage').then((m) => ({ default: m.ExpensesPage })))
+const DetailExpensesPage = lazy(() =>
+  import('./expensesPage/detail').then((m) => ({ default: m.DetailExpensesPage }))
+)
+const ExpensesCategoryPage = lazy(() =>
+  import('./expensesPage/category').then((m) => ({ default: m.ExpensesCategoryPage }))
+)
+const HomePage = lazy(() => import('./homePage').then((m) => ({ default: m.HomePage })))
+const FrontOfficeDashboardPage = lazy(() =>
+  import('./homePage/frontOffice').then((m) => ({ default: m.FrontOfficeDashboardPage }))
+)
+const InfoAppPage = lazy(() => import('./infoAppPage').then((m) => ({ default: m.InfoAppPage })))
+const LoginPage = lazy(() => import('./loginPage').then((m) => ({ default: m.LoginPage })))
+const ProductPage = lazy(() =>
+  import('./productsPage/list').then((m) => ({ default: m.ProductPage }))
+)
+const DiscountPage = lazy(() =>
+  import('./productsPage/discount').then((m) => ({ default: m.DiscountPage }))
+)
+const AddProductPage = lazy(() =>
+  import('./productsPage/add').then((m) => ({ default: m.AddProductPage }))
+)
+const DetailTransactionPage = lazy(() =>
+  import('./transactionPage/detail').then((m) => ({ default: m.DetailTransactionPage }))
+)
+const HistoryTransactionPage = lazy(() =>
+  import('./transactionPage/history').then((m) => ({ default: m.HistoryTransactionPage }))
+)
+const InstoreTransactionPage = lazy(() =>
+  import('./transactionPage/instore').then((m) => ({ default: m.InstoreTransactionPage }))
+)
+const EditProductPage = lazy(() =>
+  import('./productsPage/edit').then((m) => ({ default: m.EditProductPage }))
+)
+const CreateTransactionPage = lazy(() =>
+  import('./transactionPage/create').then((m) => ({ default: m.CreateTransactionPage }))
+)
+const DetailProductPage = lazy(() =>
+  import('./productsPage/detail').then((m) => ({ default: m.DetailProductPage }))
+)
+const ListEmployeePage = lazy(() =>
+  import('./employeePage/list').then((m) => ({ default: m.ListEmployeePage }))
+)
+const ShiftEmployeePage = lazy(() =>
+  import('./employeePage/shift').then((m) => ({ default: m.ShiftEmployeePage }))
+)
+const CalenderShiftEmployeePage = lazy(() =>
+  import('./employeePage/shift/calender').then((m) => ({ default: m.CalenderShiftEmployeePage }))
+)
+const ScheduleEmployeePage = lazy(() =>
+  import('./employeePage/schedule').then((m) => ({ default: m.ScheduleEmployeePage }))
+)
+const PurchaseRequestPage = lazy(() =>
+  import('./inventoryPage/purchase/request').then((m) => ({ default: m.PurchaseRequestPage }))
+)
 import { NotFoundPage } from './notFoundPage'
-import { CreatePurchaseRequestPage } from './inventoryPage/purchase/request/create'
-import { UpdatePurchaseRequestPage } from './inventoryPage/purchase/request/edit'
-import { PurchaseOrderPage } from './inventoryPage/purchase/order'
-import { StockOpnamePage } from './inventoryPage/opname'
-import { CreateStockOpnamePage } from './inventoryPage/opname/create'
-import { CreatePurchaseOrderPage } from './inventoryPage/purchase/order/create'
-import { SupplierPage } from './inventoryPage/supplier'
-import { StockRotationPage } from './inventoryPage/stock/rotation'
-import { StockMovementPage } from './inventoryPage/stock/movement'
-import { CreateStockMovementPage } from './inventoryPage/stock/movement/create'
-import { ProductCategoryPage } from './productsPage/category'
-import { RatePlanPage } from './productsPage/rate-plan'
-import { ProductCalendarPage } from './productsPage/calendar'
-import { ProductAllotmentManagerPage } from './productsPage/allotment-manager'
-import { DynamicPricingSettingsPage } from './productsPage/dynamic-pricing-settings'
-import { TransactionActivityPage } from './otherPage/transactionActivity'
-import { RoomActivityPage } from './settingPage/room/activity'
-import { SettingReceiptPage } from './settingPage/receipt'
-import { UnitPage } from './otherPage/satuan'
-import { ReportFarmPage } from './reportPage/farm'
-import { ReportExpensesPage } from './reportPage/expenses'
-import { ReportCategoryPage } from './reportPage/category'
-import { ReportTransactionPage } from './reportPage/transaction'
-import { ReportCashierPage } from './reportPage/cashier'
-import { ReportInvoicePage } from './reportPage/invoice'
-import { ReportIncomeCustomerPage } from './reportPage/incomeCustomer'
-import { ReportSalesPage } from './reportPage/sales'
-import { ReportDeliveryOrderPage } from './reportPage/deliveryOrder'
-import { ReportPresensiPage } from './reportPage/presensi'
-import { ReportProfitPage } from './reportPage/profit'
-import { ReportCommissionPage } from './reportPage/commission'
-import { ReportVisitPage } from './reportPage/visit'
-import { LockCardPage } from './lockCardPage'
-import { InvoicePage } from './transactionPage/invoice'
-import { CreateInvoicePage } from './transactionPage/invoice/create'
-import { InvoiceDetailPage } from './transactionPage/invoice/detail'
-import { EditInvoicePage } from './transactionPage/invoice/edit'
-import { InvoiceInstalmentPage, TransactionInstalmentPage } from './transactionPage/instalment'
-import { DeliveryOrderPage } from './transactionPage/do'
-import { CreateDeliveryOrderPage } from './transactionPage/do/create'
-import { DeliveryOrderDetailPage } from './transactionPage/do/detail'
-import { ReturnPage } from './transactionPage/return'
-import { CreateReturnPage } from './transactionPage/return/create'
-import { VisitPage } from './transactionPage/visit'
-import { VisitSchedulePage } from './transactionPage/visit/schedule'
-import { VoucherPage } from './productsPage/voucher'
-import { DynamicPricingPage } from './productsPage/dynamic'
-import { DynamicDmbPricingPage } from './productsPage/dynamic-dmb'
-import { ProductConnectionsPage } from './productsPage/connections'
-import { CustomerPage } from './customerPage'
-import CustomerFormPage from './customerPage/form'
-import { NightAuditPage } from './transactionPage/night-audit'
-import { ReceivePage } from './inventoryPage/receive'
-import { CreateReceivePage } from './inventoryPage/receive/create'
-import { SupplierQuotationPage } from './inventoryPage/purchase/quotation'
-import { TerminalSettingPage } from './settingPage/terminals'
+const CreatePurchaseRequestPage = lazy(() =>
+  import('./inventoryPage/purchase/request/create').then((m) => ({
+    default: m.CreatePurchaseRequestPage
+  }))
+)
+const UpdatePurchaseRequestPage = lazy(() =>
+  import('./inventoryPage/purchase/request/edit').then((m) => ({
+    default: m.UpdatePurchaseRequestPage
+  }))
+)
+const PurchaseOrderPage = lazy(() =>
+  import('./inventoryPage/purchase/order').then((m) => ({ default: m.PurchaseOrderPage }))
+)
+const StockOpnamePage = lazy(() =>
+  import('./inventoryPage/opname').then((m) => ({ default: m.StockOpnamePage }))
+)
+const CreateStockOpnamePage = lazy(() =>
+  import('./inventoryPage/opname/create').then((m) => ({ default: m.CreateStockOpnamePage }))
+)
+const CreatePurchaseOrderPage = lazy(() =>
+  import('./inventoryPage/purchase/order/create').then((m) => ({
+    default: m.CreatePurchaseOrderPage
+  }))
+)
+const SupplierPage = lazy(() =>
+  import('./inventoryPage/supplier').then((m) => ({ default: m.SupplierPage }))
+)
+const StockRotationPage = lazy(() =>
+  import('./inventoryPage/stock/rotation').then((m) => ({ default: m.StockRotationPage }))
+)
+const StockMovementPage = lazy(() =>
+  import('./inventoryPage/stock/movement').then((m) => ({ default: m.StockMovementPage }))
+)
+const CreateStockMovementPage = lazy(() =>
+  import('./inventoryPage/stock/movement/create').then((m) => ({
+    default: m.CreateStockMovementPage
+  }))
+)
+const ProductCategoryPage = lazy(() =>
+  import('./productsPage/category').then((m) => ({ default: m.ProductCategoryPage }))
+)
+const RatePlanPage = lazy(() =>
+  import('./productsPage/rate-plan').then((m) => ({ default: m.RatePlanPage }))
+)
+const ProductCalendarPage = lazy(() =>
+  import('./productsPage/calendar').then((m) => ({ default: m.ProductCalendarPage }))
+)
+const ProductAllotmentManagerPage = lazy(() =>
+  import('./productsPage/allotment-manager').then((m) => ({
+    default: m.ProductAllotmentManagerPage
+  }))
+)
+const DynamicPricingSettingsPage = lazy(() =>
+  import('./productsPage/dynamic-pricing-settings').then((m) => ({
+    default: m.DynamicPricingSettingsPage
+  }))
+)
+const TransactionActivityPage = lazy(() =>
+  import('./otherPage/transactionActivity').then((m) => ({ default: m.TransactionActivityPage }))
+)
+const RoomActivityPage = lazy(() =>
+  import('./settingPage/room/activity').then((m) => ({ default: m.RoomActivityPage }))
+)
+const SettingReceiptPage = lazy(() =>
+  import('./settingPage/receipt').then((m) => ({ default: m.SettingReceiptPage }))
+)
+const UnitPage = lazy(() => import('./otherPage/satuan').then((m) => ({ default: m.UnitPage })))
+const ReportFarmPage = lazy(() =>
+  import('./reportPage/farm').then((m) => ({ default: m.ReportFarmPage }))
+)
+const ReportExpensesPage = lazy(() =>
+  import('./reportPage/expenses').then((m) => ({ default: m.ReportExpensesPage }))
+)
+const ReportCategoryPage = lazy(() =>
+  import('./reportPage/category').then((m) => ({ default: m.ReportCategoryPage }))
+)
+const ReportTransactionPage = lazy(() =>
+  import('./reportPage/transaction').then((m) => ({ default: m.ReportTransactionPage }))
+)
+const ReportCashierPage = lazy(() =>
+  import('./reportPage/cashier').then((m) => ({ default: m.ReportCashierPage }))
+)
+const ReportInvoicePage = lazy(() =>
+  import('./reportPage/invoice').then((m) => ({ default: m.ReportInvoicePage }))
+)
+const ReportIncomeCustomerPage = lazy(() =>
+  import('./reportPage/incomeCustomer').then((m) => ({ default: m.ReportIncomeCustomerPage }))
+)
+const ReportSalesPage = lazy(() =>
+  import('./reportPage/sales').then((m) => ({ default: m.ReportSalesPage }))
+)
+const ReportDeliveryOrderPage = lazy(() =>
+  import('./reportPage/deliveryOrder').then((m) => ({ default: m.ReportDeliveryOrderPage }))
+)
+const ReportPresensiPage = lazy(() =>
+  import('./reportPage/presensi').then((m) => ({ default: m.ReportPresensiPage }))
+)
+const ReportProfitPage = lazy(() =>
+  import('./reportPage/profit').then((m) => ({ default: m.ReportProfitPage }))
+)
+const ReportCommissionPage = lazy(() =>
+  import('./reportPage/commission').then((m) => ({ default: m.ReportCommissionPage }))
+)
+const ReportVisitPage = lazy(() =>
+  import('./reportPage/visit').then((m) => ({ default: m.ReportVisitPage }))
+)
+const LockCardPage = lazy(() => import('./lockCardPage').then((m) => ({ default: m.LockCardPage })))
+const InvoicePage = lazy(() =>
+  import('./transactionPage/invoice').then((m) => ({ default: m.InvoicePage }))
+)
+const CreateInvoicePage = lazy(() =>
+  import('./transactionPage/invoice/create').then((m) => ({ default: m.CreateInvoicePage }))
+)
+const InvoiceDetailPage = lazy(() =>
+  import('./transactionPage/invoice/detail').then((m) => ({ default: m.InvoiceDetailPage }))
+)
+const EditInvoicePage = lazy(() =>
+  import('./transactionPage/invoice/edit').then((m) => ({ default: m.EditInvoicePage }))
+)
+const InvoiceInstalmentPage = lazy(() =>
+  import('./transactionPage/instalment').then((m) => ({ default: m.InvoiceInstalmentPage }))
+)
+const TransactionInstalmentPage = lazy(() =>
+  import('./transactionPage/instalment').then((m) => ({ default: m.TransactionInstalmentPage }))
+)
+const DeliveryOrderPage = lazy(() =>
+  import('./transactionPage/do').then((m) => ({ default: m.DeliveryOrderPage }))
+)
+const CreateDeliveryOrderPage = lazy(() =>
+  import('./transactionPage/do/create').then((m) => ({ default: m.CreateDeliveryOrderPage }))
+)
+const DeliveryOrderDetailPage = lazy(() =>
+  import('./transactionPage/do/detail').then((m) => ({ default: m.DeliveryOrderDetailPage }))
+)
+const ReturnPage = lazy(() =>
+  import('./transactionPage/return').then((m) => ({ default: m.ReturnPage }))
+)
+const CreateReturnPage = lazy(() =>
+  import('./transactionPage/return/create').then((m) => ({ default: m.CreateReturnPage }))
+)
+const VisitPage = lazy(() =>
+  import('./transactionPage/visit').then((m) => ({ default: m.VisitPage }))
+)
+const VisitSchedulePage = lazy(() =>
+  import('./transactionPage/visit/schedule').then((m) => ({ default: m.VisitSchedulePage }))
+)
+const VoucherPage = lazy(() =>
+  import('./productsPage/voucher').then((m) => ({ default: m.VoucherPage }))
+)
+const DynamicPricingPage = lazy(() =>
+  import('./productsPage/dynamic').then((m) => ({ default: m.DynamicPricingPage }))
+)
+const DynamicDmbPricingPage = lazy(() =>
+  import('./productsPage/dynamic-dmb').then((m) => ({ default: m.DynamicDmbPricingPage }))
+)
+const ProductConnectionsPage = lazy(() =>
+  import('./productsPage/connections').then((m) => ({ default: m.ProductConnectionsPage }))
+)
+const CustomerPage = lazy(() => import('./customerPage').then((m) => ({ default: m.CustomerPage })))
+const CustomerFormPage = lazy(() => import('./customerPage/form'))
+const NightAuditPage = lazy(() =>
+  import('./transactionPage/night-audit').then((m) => ({ default: m.NightAuditPage }))
+)
+const ReceivePage = lazy(() =>
+  import('./inventoryPage/receive').then((m) => ({ default: m.ReceivePage }))
+)
+const CreateReceivePage = lazy(() =>
+  import('./inventoryPage/receive/create').then((m) => ({ default: m.CreateReceivePage }))
+)
+const SupplierQuotationPage = lazy(() =>
+  import('./inventoryPage/purchase/quotation').then((m) => ({ default: m.SupplierQuotationPage }))
+)
+const TerminalSettingPage = lazy(() =>
+  import('./settingPage/terminals').then((m) => ({ default: m.TerminalSettingPage }))
+)
 
-import ReportHubPage from './reportPage/hub'
-import ReportRevenuePage from './reportPage/revenue'
-import ReportChannelPage from './reportPage/channel'
-import ReportProductPage from './reportPage/product'
-import ReportPaymentMethodPage from './reportPage/paymentMethod'
-import ReportRoomSalesPage from './reportPage/roomSales'
-import ReportTableSalesPage from './reportPage/tableSales'
-import ReportCheckinAnalysisPage from './reportPage/checkinAnalysis'
-import ReportFrontOfficePage from './reportPage/frontOffice'
-import ReportHousekeepingPage from './reportPage/housekeeping'
-import ReportLatenessPage from './reportPage/lateness'
-import ReportBreakfastPage from './reportPage/breakfast'
-import ReportTaxPage from './reportPage/tax'
-import ReportPrintLogPage from './reportPage/printLog'
+const ReportHubPage = lazy(() => import('./reportPage/hub'))
+const ReportRevenuePage = lazy(() => import('./reportPage/revenue'))
+const ReportChannelPage = lazy(() => import('./reportPage/channel'))
+const ReportProductPage = lazy(() => import('./reportPage/product'))
+const ReportPaymentMethodPage = lazy(() => import('./reportPage/paymentMethod'))
+const ReportRoomSalesPage = lazy(() => import('./reportPage/roomSales'))
+const ReportTableSalesPage = lazy(() => import('./reportPage/tableSales'))
+const ReportCheckinAnalysisPage = lazy(() => import('./reportPage/checkinAnalysis'))
+const ReportFrontOfficePage = lazy(() => import('./reportPage/frontOffice'))
+const ReportHousekeepingPage = lazy(() => import('./reportPage/housekeeping'))
+const ReportLatenessPage = lazy(() => import('./reportPage/lateness'))
+const ReportBreakfastPage = lazy(() => import('./reportPage/breakfast'))
+const ReportTaxPage = lazy(() => import('./reportPage/tax'))
+const ReportPrintLogPage = lazy(() => import('./reportPage/printLog'))
 
-import SmartLockLogPage from './settingPage/smartlock'
-import CommissionSettingPage from './settingPage/commission'
-import BankSettingPage from './settingPage/banks'
-import BalancePage from './settingPage/balance'
-import BillingPage from './settingPage/billing'
-import RoleSettingPage from './settingPage/roles'
-import ApprovalSettingPage from './settingPage/approval'
-import RoomSettingPage from './settingPage/rooms'
-import PaymentGatewayPage from './settingPage/payment-gateway'
-import MerchantSettingPage from './settingPage/merchant'
-import AttendancePage from './employeePage/attendance'
-import OvertimePage from './employeePage/overtime'
-import RecapPage from './employeePage/recap'
-import ReprimandPage from './employeePage/reprimand'
-import ActivityPage from './employeePage/activity'
-import SalesMonitoringPage from './employeePage/sales'
-import CommissionPage from './employeePage/commission'
-import PayrollPage from './employeePage/payroll'
-import PatrolPage from './employeePage/patrol'
-import BreakfastListPage from './transactionPage/breakfast'
-import BreakfastDetailPage from './transactionPage/breakfast/detail'
-import GuestTransactionPage from './transactionPage/guest'
-import OtaTransactionPage from './transactionPage/ota'
+const SmartLockLogPage = lazy(() => import('./settingPage/smartlock'))
+const CommissionSettingPage = lazy(() => import('./settingPage/commission'))
+const BankSettingPage = lazy(() => import('./settingPage/banks'))
+const BalancePage = lazy(() => import('./settingPage/balance'))
+const BillingPage = lazy(() => import('./settingPage/billing'))
+const RoleSettingPage = lazy(() => import('./settingPage/roles'))
+const ApprovalSettingPage = lazy(() => import('./settingPage/approval'))
+const RoomSettingPage = lazy(() => import('./settingPage/rooms'))
+const PaymentGatewayPage = lazy(() => import('./settingPage/payment-gateway'))
+const MerchantSettingPage = lazy(() => import('./settingPage/merchant'))
+const AttendancePage = lazy(() => import('./employeePage/attendance'))
+const OvertimePage = lazy(() => import('./employeePage/overtime'))
+const RecapPage = lazy(() => import('./employeePage/recap'))
+const ReprimandPage = lazy(() => import('./employeePage/reprimand'))
+const ActivityPage = lazy(() => import('./employeePage/activity'))
+const SalesMonitoringPage = lazy(() => import('./employeePage/sales'))
+const CommissionPage = lazy(() => import('./employeePage/commission'))
+const PayrollPage = lazy(() => import('./employeePage/payroll'))
+const PatrolPage = lazy(() => import('./employeePage/patrol'))
+const BreakfastListPage = lazy(() => import('./transactionPage/breakfast'))
+const BreakfastDetailPage = lazy(() => import('./transactionPage/breakfast/detail'))
+const GuestTransactionPage = lazy(() => import('./transactionPage/guest'))
+const OtaTransactionPage = lazy(() => import('./transactionPage/ota'))
 
-import ChannelManagerPage from './productsPage/channelManager'
+const ChannelManagerPage = lazy(() => import('./productsPage/channelManager'))
 
-import OutOfOrderPage from './housekeepingPage/ooo'
-import WorkOrderPage from './housekeepingPage/ooo/workOrder'
+const OutOfOrderPage = lazy(() => import('./housekeepingPage/ooo'))
+const WorkOrderPage = lazy(() => import('./housekeepingPage/ooo/workOrder'))
 
-import WarehousePage from './inventoryPage/warehouse'
+const WarehousePage = lazy(() => import('./inventoryPage/warehouse'))
 
-import FinanceSchedulerPage from './financePage/scheduler'
-import FinanceCalendarPage from './financePage/calendar'
+const FinanceSchedulerPage = lazy(() => import('./financePage/scheduler'))
+const FinanceCalendarPage = lazy(() => import('./financePage/calendar'))
 
-import AssetListPage from './assetPage/list'
-import AssetCategoryPage from './assetPage/category'
-import AssetFormPage from './assetPage/form'
-import AssetMaintenancePage from './assetPage/maintenance'
-import AssetTransferPage from './assetPage/transfer'
-import AssetTransferCreatePage from './assetPage/transferCreate'
-import AssetViewPage from './assetPage/view'
-import AssetWorkOrderPage from './assetPage/workOrder'
+const AssetListPage = lazy(() => import('./assetPage/list'))
+const AssetCategoryPage = lazy(() => import('./assetPage/category'))
+const AssetFormPage = lazy(() => import('./assetPage/form'))
+const AssetMaintenancePage = lazy(() => import('./assetPage/maintenance'))
+const AssetTransferPage = lazy(() => import('./assetPage/transfer'))
+const AssetTransferCreatePage = lazy(() => import('./assetPage/transferCreate'))
+const AssetViewPage = lazy(() => import('./assetPage/view'))
+const AssetWorkOrderPage = lazy(() => import('./assetPage/workOrder'))
 
-import MailPage from './officePage/mail'
-import DispositionPage from './officePage/disposition'
+const MailPage = lazy(() => import('./officePage/mail'))
+const DispositionPage = lazy(() => import('./officePage/disposition'))
 
-import TrackerItemsPage from './trackerPage/items'
-import TrackerItemCreatePage from './trackerPage/itemCreate'
-import TrackerSubLocationsPage from './trackerPage/subLocations'
-import TrackerTasksPage from './trackerPage/tasks'
-import TrackerConsumptionPage from './trackerPage/consumption'
+const TrackerItemsPage = lazy(() => import('./trackerPage/items'))
+const TrackerItemCreatePage = lazy(() => import('./trackerPage/itemCreate'))
+const TrackerSubLocationsPage = lazy(() => import('./trackerPage/subLocations'))
+const TrackerTasksPage = lazy(() => import('./trackerPage/tasks'))
+const TrackerConsumptionPage = lazy(() => import('./trackerPage/consumption'))
 
-import FarmDashboardPage from './farmPage/dashboard'
-import FarmChickInPage from './farmPage/chickIn'
-import FarmDailyRecordsPage from './farmPage/dailyRecords'
-import FarmFeedReceiptsPage from './farmPage/feedReceipts'
-import FarmFlocksHistoryPage from './farmPage/flocksHistory'
-import FarmRecordsHistoryPage from './farmPage/recordsHistory'
+const FarmDashboardPage = lazy(() => import('./farmPage/dashboard'))
+const FarmChickInPage = lazy(() => import('./farmPage/chickIn'))
+const FarmDailyRecordsPage = lazy(() => import('./farmPage/dailyRecords'))
+const FarmFeedReceiptsPage = lazy(() => import('./farmPage/feedReceipts'))
+const FarmFlocksHistoryPage = lazy(() => import('./farmPage/flocksHistory'))
+const FarmRecordsHistoryPage = lazy(() => import('./farmPage/recordsHistory'))
 
-import TransportLayoutsPage from './transportPage/layouts'
-import TransportRoutesPage from './transportPage/routes'
-import TransportTripsPage from './transportPage/trips'
+const TransportLayoutsPage = lazy(() => import('./transportPage/layouts'))
+const TransportRoutesPage = lazy(() => import('./transportPage/routes'))
+const TransportTripsPage = lazy(() => import('./transportPage/trips'))
 
-import XenplatformApprovalPage from './officePage/xenplatformApproval'
-import TargetPage from './otherPage/target'
-import StockPrintPage from './productsPage/stockPrint'
-import DnaGroupPage from './homePage/dnaGroup'
+const XenplatformApprovalPage = lazy(() => import('./officePage/xenplatformApproval'))
+const TargetPage = lazy(() => import('./otherPage/target'))
+const StockPrintPage = lazy(() => import('./productsPage/stockPrint'))
+const DnaGroupPage = lazy(() => import('./homePage/dnaGroup'))
 
-import RoomChartPage from './homePage/roomChart'
-import ImportTemplatePage from './otherPage/importTemplate'
-import TrackerTransactionsPage from './trackerPage/transactions'
+const RoomChartPage = lazy(() => import('./homePage/roomChart'))
+const ImportTemplatePage = lazy(() => import('./otherPage/importTemplate'))
+const TrackerTransactionsPage = lazy(() => import('./trackerPage/transactions'))
 
 export {
   RoomChartPage,

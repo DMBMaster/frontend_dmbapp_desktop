@@ -6,6 +6,8 @@ export default defineConfig({
   main: {},
   preload: {},
   renderer: {
+    // electron-vite tidak me-minify secara bawaan
+    build: { minify: 'esbuild' },
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),

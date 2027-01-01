@@ -2,6 +2,20 @@ import { ipcMain } from 'electron'
 import os from 'os'
 import { exec } from 'child_process'
 
+// UUID dan merek tidak berubah selama aplikasi berjalan, jadi cukup dibaca sekali.
+// Memakai PowerShell karena wmic sudah tidak ada di Windows 11 versi baru.
+const cache = new Map()
+const once = (key, read) => {
+  if (!cache.has(key)) {
+    const result = read()
+    cache.set(key, result)
+    result.catch(() => cache.delete(key))
+  }
+  return cache.get(key)
+}
+
+const powershell = (command) => `powershell -NoProfile -NonInteractive -Command "${command}"`
+
 export function registerDeviceIpc() {
   ipcMain.handle('get-device-label', () => {
     return {
@@ -11,20 +25,14 @@ export function registerDeviceIpc() {
     }
   })
 
-  ipcMain.handle('get-device-uuid', async () => {
-    return new Promise((resolve, reject) => {
+  const readUuid = () =>
+    new Promise((resolve, reject) => {
       if (process.platform === 'win32') {
-        exec('wmic csproduct get uuid', (error, stdout) => {
-          if (error) {
-            reject(error)
-            return
-          }
-          const lines = stdout
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-          resolve(lines[1] || '')
-        })
+        exec(
+          powershell('(Get-CimInstance Win32_ComputerSystemProduct).UUID'),
+          { windowsHide: true },
+          (error, stdout) => (error ? reject(error) : resolve(stdout.trim()))
+        )
       } else if (process.platform === 'linux') {
         exec(
           'cat /etc/machine-id 2>/dev/null || cat /var/lib/dbus/machine-id 2>/dev/null',
@@ -51,12 +59,14 @@ export function registerDeviceIpc() {
         reject(new Error('Unsupported platform'))
       }
     })
-  })
 
-  ipcMain.handle('get-device-brand', async () => {
-    return new Promise((resolve) => {
+  const readBrand = () =>
+    new Promise((resolve) => {
       if (process.platform === 'win32') {
-        exec('wmic computersystem get manufacturer,model /format:list', (error, stdout) => {
+        const query = powershell(
+          "Get-CimInstance Win32_ComputerSystem | ForEach-Object { 'Manufacturer=' + $_.Manufacturer; 'Model=' + $_.Model }"
+        )
+        exec(query, { windowsHide: true }, (error, stdout) => {
           if (error) return resolve({ manufacturer: '', model: '' })
           const lines = stdout
             .split('\n')
@@ -94,7 +104,9 @@ export function registerDeviceIpc() {
         resolve({ manufacturer: '', model: '' })
       }
     })
-  })
+
+  ipcMain.handle('get-device-uuid', () => once('uuid', readUuid))
+  ipcMain.handle('get-device-brand', () => once('brand', readBrand))
 
   ipcMain.handle('get-device-info', async () => {
     const networkIfaces = os.networkInterfaces()

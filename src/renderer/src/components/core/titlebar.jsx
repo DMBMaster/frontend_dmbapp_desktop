@@ -782,7 +782,7 @@ export const TitleBar = ({ username, theme = 'light', onLogout, showUpdateButton
                 Update
               </Button>
             )}
-            <Tooltip title="Muat ulang halaman (Ctrl+R)">
+            <Tooltip title="Muat ulang aplikasi (Ctrl+R)">
               <IconButton
                 size="small"
                 onClick={refreshPage}

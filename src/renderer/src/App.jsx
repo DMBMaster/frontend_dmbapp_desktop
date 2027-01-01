@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import {
   MemoryRouter as Router,
   Routes,
@@ -7,7 +7,7 @@ import {
   useLocation,
   useNavigate
 } from 'react-router-dom'
-import { Box, GlobalStyles, ThemeProvider } from '@mui/material'
+import { Box, CircularProgress, GlobalStyles, ThemeProvider } from '@mui/material'
 import { appRoutes } from './routes/appRoutes'
 import { NotificationProvider } from './components/core/NotificationProvider'
 import { TitleBar } from './components/core/titlebar'
@@ -49,6 +49,12 @@ const GlobalShortcuts = () => {
   return null
 }
 
+const PageLoading = () => (
+  <Box display="flex" justifyContent="center" alignItems="center" py={10} width="100%">
+    <CircularProgress />
+  </Box>
+)
+
 // eslint-disable-next-line react/prop-types
 const LoginOnlyLayout = ({ children }) => {
   const token = getToken()
@@ -62,7 +68,9 @@ const LoginOnlyLayout = ({ children }) => {
         <TitleBar username="" showUpdateButton />
       </div>
       <main className="p-0 m-0 flex-1 flex items-center justify-center bg-slate-100 dark:bg-slate-900 overflow-auto">
-        <div className="w-full h-full flex items-center justify-center">{children}</div>
+        <div className="w-full h-full flex items-center justify-center">
+          <Suspense fallback={<PageLoading />}>{children}</Suspense>
+        </div>
       </main>
     </div>
   )
@@ -114,7 +122,7 @@ const SidebarLayout = ({ children }) => {
           mt: '40px'
         }}
       >
-        {children}
+        <Suspense fallback={<PageLoading />}>{children}</Suspense>
       </Box>
     </Box>
   )
@@ -124,7 +132,9 @@ const SidebarLayout = ({ children }) => {
 const SidebarLogLayout = ({ children }) => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
-      <Box sx={{ flex: 1, bgcolor: 'grey.100', p: 3, overflow: 'auto' }}>{children}</Box>
+      <Box sx={{ flex: 1, bgcolor: 'grey.100', p: 3, overflow: 'auto' }}>
+        <Suspense fallback={<PageLoading />}>{children}</Suspense>
+      </Box>
     </Box>
   )
 }
