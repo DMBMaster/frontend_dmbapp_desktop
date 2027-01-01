@@ -108,7 +108,7 @@ export const HotelOccupancyDashboard = ({ year, month }) => {
       title: { text: 'Occupancy (%)', style: { fontSize: '11px', color: '#adb0bb' } },
       labels: { formatter: (value) => `${Number(value).toFixed(0)}%` }
     },
-    grid: { borderColor: '#f1f1f1', strokeDashArray: 3 },
+    grid: { borderColor: 'rgba(128, 128, 128, 0.18)', strokeDashArray: 3 },
     tooltip: {
       theme: theme.palette.mode,
       y: { formatter: (value) => `${Number(value).toFixed(1)}%` },
@@ -119,14 +119,14 @@ export const HotelOccupancyDashboard = ({ year, month }) => {
 
         return `
           <div style="padding: 10px 12px; min-width: 180px;">
-            <div style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: #111827;">
+            <div style="font-size: 12px; font-weight: 600; margin-bottom: 8px; color: ${theme.palette.text.primary};">
               ${dayjs(item.date).format('DD MMM YYYY')}
             </div>
-            <div style="font-size: 12px; color: #4b5563; margin-bottom: 4px;">
-              Occupancy: <strong style="color: #111827;">${Number(item.occ_percent || 0).toFixed(1)}%</strong>
+            <div style="font-size: 12px; color: ${theme.palette.text.secondary}; margin-bottom: 4px;">
+              Occupancy: <strong style="color: ${theme.palette.text.primary};">${Number(item.occ_percent || 0).toFixed(1)}%</strong>
             </div>
-            <div style="font-size: 12px; color: #4b5563;">
-              Kamar terisi: <strong style="color: #111827;">${item.rooms_occupied || 0}/${item.total_rooms || 0}</strong>
+            <div style="font-size: 12px; color: ${theme.palette.text.secondary};">
+              Kamar terisi: <strong style="color: ${theme.palette.text.primary};">${item.rooms_occupied || 0}/${item.total_rooms || 0}</strong>
             </div>
           </div>
         `

@@ -63,10 +63,10 @@ export const InfoAppPage = () => {
       sx={{
         minHeight: '100vh',
         padding: 10,
-        bgcolor: '#f5f5f5'
+        bgcolor: 'background.default'
       }}
     >
-      <Typography variant="h5" color="black" fontWeight={700} mb={2}>
+      <Typography variant="h5" color="text.primary" fontWeight={700} mb={2}>
         Application Info
       </Typography>
 

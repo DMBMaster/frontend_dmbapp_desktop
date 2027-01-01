@@ -33,6 +33,8 @@ import {
   Warning,
   Check,
   Search,
+  DarkMode,
+  LightMode,
   Wifi,
   WifiOff
 } from '@mui/icons-material'
@@ -41,6 +43,8 @@ import { useNetworkStore, initNetworkListeners } from '@renderer/store/networkSt
 import { localdb } from '@renderer/config/localdb'
 import { useConfigStore } from '@renderer/store/configProvider'
 import { useNavigate } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import { setDarkMode } from '@renderer/store/customizer/CustomizerSlice'
 import { IconReload } from '@tabler/icons-react'
 import { formatRupiah } from '@renderer/utils/myFunctions'
 import ConfigService from '@renderer/services/configService'
@@ -52,6 +56,8 @@ export const TitleBar = ({ username, theme = 'light', onLogout, showUpdateButton
   const navigate = useNavigate()
   const configService = ConfigService()
   const notifier = useNotifier()
+  const dispatch = useDispatch()
+  const isDark = useSelector((state) => state.customizer.activeMode === 'dark')
 
   const { config } = useConfigStore.getState()
   // OUTLET LOGIC
@@ -833,6 +839,20 @@ export const TitleBar = ({ username, theme = 'light', onLogout, showUpdateButton
                 Update
               </Button>
             )}
+            <Tooltip title={isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}>
+              <IconButton
+                size="small"
+                onClick={() => dispatch(setDarkMode(isDark ? 'light' : 'dark'))}
+                aria-label="Ganti mode terang/gelap"
+                sx={{ '&:hover': { bgcolor: 'rgba(255,255,255,0.18)' } }}
+              >
+                {isDark ? (
+                  <LightMode sx={{ color: 'white', fontSize: 18 }} />
+                ) : (
+                  <DarkMode sx={{ color: 'white', fontSize: 18 }} />
+                )}
+              </IconButton>
+            </Tooltip>
             {/* User Profile Button */}
             {username && (
               <Box

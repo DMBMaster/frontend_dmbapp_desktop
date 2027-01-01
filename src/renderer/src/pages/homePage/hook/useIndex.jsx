@@ -87,7 +87,7 @@ export const UseIndex = () => {
       dropShadow: { enabled: true, top: 1, left: 0, blur: 2, opacity: 0.5 }
     },
     legend: { show: true, position: 'top', horizontalAlign: 'left', fontSize: '12px' },
-    grid: { borderColor: '#f1f1f1', strokeDashArray: 3 },
+    grid: { borderColor: 'rgba(128, 128, 128, 0.18)', strokeDashArray: 3 },
     xaxis: {
       categories: MONTH_SHORT,
       axisBorder: { show: false },
@@ -146,7 +146,7 @@ export const UseIndex = () => {
       dropShadow: { enabled: true, top: 1, left: 0, blur: 2, opacity: 0.5 }
     },
     legend: { show: true, position: 'top', horizontalAlign: 'left', fontSize: '12px' },
-    grid: { borderColor: '#f1f1f1', strokeDashArray: 3 },
+    grid: { borderColor: 'rgba(128, 128, 128, 0.18)', strokeDashArray: 3 },
     xaxis: {
       categories: [],
       axisBorder: { show: false },
@@ -263,7 +263,7 @@ export const UseIndex = () => {
                 fontSize: '18px',
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 fontWeight: 700,
-                color: '#2a3547',
+                color: theme.palette.text.primary,
                 formatter: (val) => Number(val).toLocaleString('id-ID')
               }
             }
@@ -281,7 +281,14 @@ export const UseIndex = () => {
         { breakpoint: 600, options: { chart: { height: 300 }, legend: { position: 'bottom' } } }
       ]
     }),
-    [labelsdoughnutchart, seriesdoughnutchart, primary, secondary, warning]
+    [
+      labelsdoughnutchart,
+      seriesdoughnutchart,
+      primary,
+      secondary,
+      warning,
+      theme.palette.text.primary
+    ]
   )
 
   // ================================

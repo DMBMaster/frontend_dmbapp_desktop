@@ -134,7 +134,7 @@ export const DetailExpensesPage = () => {
                   return (
                     <Box key={approval.id} mb={3}>
                       {!canApprove && (
-                        <Box mb={2} p={2} bgcolor="#fff3cd" borderRadius={1}>
+                        <Box mb={2} p={2} bgcolor="warning.light" borderRadius={1}>
                           <Stack direction="row" alignItems="center" spacing={1}>
                             <Lock color="warning" />
                             <Typography variant="body2" color="text.secondary">
@@ -189,7 +189,7 @@ export const DetailExpensesPage = () => {
                 // Jika status APPROVED, tampilkan indikator sudah di-approve
                 else if (approval.status === 'APPROVED') {
                   return (
-                    <Box key={approval.id} mb={3} p={2} bgcolor="#f5f5f5" borderRadius={1}>
+                    <Box key={approval.id} mb={3} p={2} bgcolor="action.selected" borderRadius={1}>
                       <Stack direction="row" alignItems="center" spacing={1}>
                         <CheckCircle color="success" />
                         <Typography variant="body1" color="text.secondary">
@@ -202,7 +202,7 @@ export const DetailExpensesPage = () => {
                 // Jika status REJECTED, tampilkan indikator ditolak
                 else if (approval.status === 'REJECTED') {
                   return (
-                    <Box key={approval.id} mb={3} p={2} bgcolor="#fff5f5" borderRadius={1}>
+                    <Box key={approval.id} mb={3} p={2} bgcolor="error.light" borderRadius={1}>
                       <Stack direction="row" alignItems="center" spacing={1}>
                         <Cancel color="error" />
                         <Typography variant="body1" color="text.secondary">

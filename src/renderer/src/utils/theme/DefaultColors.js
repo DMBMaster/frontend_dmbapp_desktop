@@ -94,6 +94,7 @@ const baseDarkTheme = {
       contrastText: '#ffffff',
     },
     grey: {
+      50: '#171c23',
       100: '#333F55',
       200: '#465670',
       300: '#7C8FAC',
@@ -103,7 +104,7 @@ const baseDarkTheme = {
     },
     text: {
       primary: '#EAEFF4',
-      secondary: '#7C8FAC',
+      secondary: '#A9B7CF',
     },
     action: {
       disabledBackground: 'rgba(73,82,88,0.12)',

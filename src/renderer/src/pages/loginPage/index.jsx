@@ -30,7 +30,7 @@ export const LoginPage = () => {
       sx={{
         display: 'flex',
         minHeight: '100vh',
-        bgcolor: '#f5f5f5'
+        bgcolor: 'background.default'
       }}
     >
       {/* Left Section - Illustration */}
@@ -40,7 +40,7 @@ export const LoginPage = () => {
           display: { xs: 'none', md: 'flex' },
           alignItems: 'center',
           justifyContent: 'center',
-          bgcolor: '#e8f4f8',
+          bgcolor: 'action.hover',
           position: 'relative',
           p: 4
         }}
@@ -116,7 +116,7 @@ export const LoginPage = () => {
           alignItems: 'center',
           justifyContent: 'center',
           p: 4,
-          bgcolor: 'white'
+          bgcolor: 'background.paper'
         }}
       >
         <Box
@@ -131,7 +131,7 @@ export const LoginPage = () => {
               variant="h4"
               sx={{
                 fontWeight: 700,
-                color: '#2C3E50',
+                color: 'text.primary',
                 mb: 1
               }}
             >
@@ -140,7 +140,7 @@ export const LoginPage = () => {
             <Typography
               variant="body1"
               sx={{
-                color: '#7F8C8D',
+                color: 'text.secondary',
                 fontSize: '1rem'
               }}
             >
@@ -157,7 +157,7 @@ export const LoginPage = () => {
                   sx={{
                     fontSize: '14px',
                     fontWeight: 600,
-                    color: '#2C3E50',
+                    color: 'text.primary',
                     mb: 1
                   }}
                 >
@@ -174,7 +174,7 @@ export const LoginPage = () => {
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: '12px',
-                      backgroundColor: '#F8F9FA',
+                      backgroundColor: 'action.hover',
                       '& fieldset': {
                         borderColor: 'transparent'
                       },
@@ -194,7 +194,7 @@ export const LoginPage = () => {
                   sx={{
                     fontSize: '14px',
                     fontWeight: 600,
-                    color: '#2C3E50',
+                    color: 'text.primary',
                     mb: 1
                   }}
                 >
@@ -216,7 +216,7 @@ export const LoginPage = () => {
                           aria-label="toggle password visibility"
                           onClick={handleClickShowPassword}
                           edge="end"
-                          sx={{ color: '#7F8C8D' }}
+                          sx={{ color: 'text.secondary' }}
                         >
                           {showPassword ? <VisibilityOff /> : <Visibility />}
                         </IconButton>
@@ -226,7 +226,7 @@ export const LoginPage = () => {
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: '12px',
-                      backgroundColor: '#F8F9FA',
+                      backgroundColor: 'action.hover',
                       '& fieldset': {
                         borderColor: 'transparent'
                       },
@@ -278,7 +278,7 @@ export const LoginPage = () => {
                     boxShadow: '0 6px 25px rgba(250, 137, 107, 0.5)'
                   },
                   '&:disabled': {
-                    background: '#E0E0E0',
+                    background: 'rgba(128, 128, 128, 0.25)',
                     color: '#9E9E9E',
                     boxShadow: 'none'
                   }
@@ -340,7 +340,7 @@ export const LoginPage = () => {
                       width: '45px',
                       '& .MuiOutlinedInput-root': {
                         borderRadius: '8px',
-                        backgroundColor: '#F8F9FA',
+                        backgroundColor: 'action.hover',
                         '& fieldset': {
                           borderColor: 'transparent'
                         },
@@ -374,7 +374,7 @@ export const LoginPage = () => {
                     boxShadow: '0 6px 25px rgba(250, 137, 107, 0.5)'
                   },
                   '&:disabled': {
-                    background: '#E0E0E0',
+                    background: 'rgba(128, 128, 128, 0.25)',
                     color: '#9E9E9E',
                     boxShadow: 'none'
                   }
@@ -388,7 +388,7 @@ export const LoginPage = () => {
                   variant="body2"
                   sx={{
                     cursor: 'pointer',
-                    color: '#7F8C8D',
+                    color: 'text.secondary',
                     fontWeight: 600,
                     '&:hover': { color: '#DD5070' }
                   }}
@@ -420,7 +420,7 @@ export const LoginPage = () => {
             <Typography
               variant="body2"
               sx={{
-                color: '#7F8C8D',
+                color: 'text.secondary',
                 fontSize: '14px'
               }}
             >

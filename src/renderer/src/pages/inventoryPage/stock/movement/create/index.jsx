@@ -77,7 +77,7 @@ export const CreateStockMovementPage = () => {
       <Grid size={{ xs: 12 }}>
         <Box>
           <form onSubmit={handleSubmit}>
-            <Box bgcolor={'white'} p={3}>
+            <Box bgcolor="background.paper" p={3}>
               <Stack
                 direction="row"
                 spacing={{ xs: 1, sm: 2, md: 4 }}

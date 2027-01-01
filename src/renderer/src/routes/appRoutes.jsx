@@ -52,7 +52,24 @@ import {
   ReportPresensiPage,
   ReportProfitPage,
   ReportCommissionPage,
-  ReportVisitPage
+  ReportVisitPage,
+  InvoicePage,
+  CreateInvoicePage,
+  InvoiceDetailPage,
+  EditInvoicePage,
+  InvoiceInstalmentPage,
+  TransactionInstalmentPage,
+  DeliveryOrderPage,
+  CreateDeliveryOrderPage,
+  DeliveryOrderDetailPage,
+  ReturnPage,
+  CreateReturnPage,
+  VisitPage,
+  VisitSchedulePage,
+  VoucherPage,
+  DynamicPricingPage,
+  DynamicDmbPricingPage,
+  ProductConnectionsPage
 } from '@renderer/pages'
 import { CrashTestPage } from '@renderer/pages/crashTestPage'
 
@@ -168,6 +185,125 @@ export const appRoutes = [
   {
     path: '/product/discount',
     element: <DiscountPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/invoice',
+    element: <InvoicePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/invoice/create',
+    element: <CreateInvoicePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/invoice/detail/:id',
+    element: <InvoiceDetailPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/invoice/edit/:id',
+    element: <EditInvoicePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/invoice/instalment',
+    element: <InvoiceInstalmentPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/history/instalment',
+    element: <TransactionInstalmentPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/do',
+    element: <DeliveryOrderPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/do/create',
+    element: <CreateDeliveryOrderPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/do/detail/:id',
+    element: <DeliveryOrderDetailPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/return',
+    element: <ReturnPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/return/create',
+    element: <CreateReturnPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/visit',
+    element: <VisitPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/visit/schedule',
+    element: <VisitSchedulePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/voucher',
+    element: <VoucherPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/dynamic',
+    element: <DynamicPricingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/dynamic-dmb',
+    element: <DynamicDmbPricingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/connections',
+    element: <ProductConnectionsPage />,
     active: true,
     protected: true,
     redirectTo: '/login'

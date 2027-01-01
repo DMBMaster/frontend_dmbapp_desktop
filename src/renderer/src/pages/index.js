@@ -53,6 +53,22 @@ import { ReportProfitPage } from './reportPage/profit'
 import { ReportCommissionPage } from './reportPage/commission'
 import { ReportVisitPage } from './reportPage/visit'
 import { LockCardPage } from './lockCardPage'
+import { InvoicePage } from './transactionPage/invoice'
+import { CreateInvoicePage } from './transactionPage/invoice/create'
+import { InvoiceDetailPage } from './transactionPage/invoice/detail'
+import { EditInvoicePage } from './transactionPage/invoice/edit'
+import { InvoiceInstalmentPage, TransactionInstalmentPage } from './transactionPage/instalment'
+import { DeliveryOrderPage } from './transactionPage/do'
+import { CreateDeliveryOrderPage } from './transactionPage/do/create'
+import { DeliveryOrderDetailPage } from './transactionPage/do/detail'
+import { ReturnPage } from './transactionPage/return'
+import { CreateReturnPage } from './transactionPage/return/create'
+import { VisitPage } from './transactionPage/visit'
+import { VisitSchedulePage } from './transactionPage/visit/schedule'
+import { VoucherPage } from './productsPage/voucher'
+import { DynamicPricingPage } from './productsPage/dynamic'
+import { DynamicDmbPricingPage } from './productsPage/dynamic-dmb'
+import { ProductConnectionsPage } from './productsPage/connections'
 
 export {
   NotFoundPage,
@@ -109,5 +125,22 @@ export {
   ReportPresensiPage,
   ReportProfitPage,
   ReportCommissionPage,
-  ReportVisitPage
+  ReportVisitPage,
+  InvoicePage,
+  CreateInvoicePage,
+  InvoiceDetailPage,
+  EditInvoicePage,
+  InvoiceInstalmentPage,
+  TransactionInstalmentPage,
+  DeliveryOrderPage,
+  CreateDeliveryOrderPage,
+  DeliveryOrderDetailPage,
+  ReturnPage,
+  CreateReturnPage,
+  VisitPage,
+  VisitSchedulePage,
+  VoucherPage,
+  DynamicPricingPage,
+  DynamicDmbPricingPage,
+  ProductConnectionsPage
 }

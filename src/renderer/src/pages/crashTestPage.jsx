@@ -200,11 +200,11 @@ const s = {
     fontSize: '22px',
     fontWeight: 600,
     margin: '0 0 8px',
-    color: 'var(--color-text-primary, #fff)'
+    color: 'inherit'
   },
   subtitle: {
     fontSize: '14px',
-    color: 'var(--color-text-secondary, #888)',
+    color: '#888',
     lineHeight: '1.6',
     margin: 0
   },
@@ -236,11 +236,11 @@ const s = {
     fontSize: '16px',
     fontWeight: 600,
     margin: 0,
-    color: 'var(--color-text-primary, #fff)'
+    color: 'inherit'
   },
   cardDesc: {
     fontSize: '13px',
-    color: 'var(--color-text-secondary, #888)',
+    color: '#888',
     lineHeight: '1.6',
     margin: 0
   },
@@ -279,7 +279,7 @@ const s = {
   logTitle: {
     fontSize: '12px',
     fontWeight: 600,
-    color: 'var(--color-text-secondary, #888)',
+    color: '#888',
     margin: '0 0 8px'
   },
   logEntry: {

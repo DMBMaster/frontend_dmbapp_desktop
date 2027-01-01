@@ -7,7 +7,7 @@ import {
   useLocation,
   useNavigate
 } from 'react-router-dom'
-import { Box, ThemeProvider } from '@mui/material'
+import { Box, GlobalStyles, ThemeProvider } from '@mui/material'
 import { appRoutes } from './routes/appRoutes'
 import { NotificationProvider } from './components/core/NotificationProvider'
 import { TitleBar } from './components/core/titlebar'
@@ -158,6 +158,16 @@ const App = () => {
 
   return (
     <ThemeProvider theme={theme}>
+      <GlobalStyles
+        styles={{
+          // colorScheme membuat date picker & scrollbar bawaan ikut gelap/terang
+          ':root': { colorScheme: theme.palette.mode },
+          body: {
+            color: theme.palette.text.primary,
+            backgroundColor: theme.palette.background.default
+          }
+        }}
+      />
       <NotificationProvider>
         <Router>
           <GlobalShortcuts />
