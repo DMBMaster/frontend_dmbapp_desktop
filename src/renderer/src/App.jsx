@@ -1,5 +1,12 @@
 import { useEffect } from 'react'
-import { MemoryRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import {
+  MemoryRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useNavigate
+} from 'react-router-dom'
 import { Box, ThemeProvider } from '@mui/material'
 import { appRoutes } from './routes/appRoutes'
 import { NotificationProvider } from './components/core/NotificationProvider'
@@ -11,6 +18,30 @@ import { ThemeSettings } from './utils/theme/Theme'
 import { NotFoundPage } from './pages'
 
 const getToken = () => localStorage.getItem('token')
+
+const GlobalShortcuts = () => {
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault()
+        const token = getToken()
+        if (token && location.pathname !== '/transaction/create') {
+          navigate('/transaction/create')
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [navigate, location.pathname])
+
+  return null
+}
 
 // eslint-disable-next-line react/prop-types
 const LoginOnlyLayout = ({ children }) => {
@@ -129,6 +160,7 @@ const App = () => {
     <ThemeProvider theme={theme}>
       <NotificationProvider>
         <Router>
+          <GlobalShortcuts />
           <Routes>
             {appRoutes.filter((r) => r.active).map((route, i) => renderRoute(route, i))}
             {/* 404 */}

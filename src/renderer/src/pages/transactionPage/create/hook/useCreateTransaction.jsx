@@ -901,9 +901,11 @@ export const useCreateTransaction = () => {
       setPrintPreviewDialog({ open: true, dataToprint, printOrder })
     } catch (error) {
       console.error('Error submitting transaction:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Gagal membuat transaksi'
+      const errorMessage =
+        error?.response?.data?.message ||
+        (error instanceof Error ? error.message : 'Gagal membuat transaksi')
       notifier.show({
-        message: 'Terjadi Kesalahan',
+        message: 'Gagal',
         description: errorMessage,
         severity: 'error'
       })

@@ -129,6 +129,7 @@ export const HistoryTransactionPage = () => {
   const formatDateTime = (dateString) => {
     if (!dateString) return '-'
     const date = new Date(dateString)
+    if (isNaN(date.getTime())) return '-'
     return date.toLocaleString('id-ID', {
       day: '2-digit',
       month: '2-digit',
@@ -256,7 +257,9 @@ export const HistoryTransactionPage = () => {
           const { checkin_time, check_in } = info.row.original
           const formattedCheckin = checkin_time
             ? formatDateTime(checkin_time)
-            : formatDate(check_in || '')
+            : check_in
+              ? formatDate(check_in)
+              : '-'
           return <Typography variant="body1">{formattedCheckin}</Typography>
         }
       }),
@@ -268,7 +271,9 @@ export const HistoryTransactionPage = () => {
           const { checkout_time, check_out } = info.row.original
           const formattedCheckout = checkout_time
             ? formatDateTime(checkout_time)
-            : formatDate(check_out || '')
+            : check_out
+              ? formatDate(check_out)
+              : '-'
           return <Typography variant="body1">{formattedCheckout}</Typography>
         }
       }),

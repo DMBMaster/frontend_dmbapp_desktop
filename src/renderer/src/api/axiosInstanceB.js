@@ -212,15 +212,16 @@ export const useAxiosInstanceB = () => {
 
       // ── Handle UI notifications per status ────────────────────────────────
       if (status === 403) {
-        LoggerService.warn('AxiosInstance.Auth', 'Forbidden access - user lacks permission', {
+        LoggerService.warn('AxiosInstance.Auth', 'Forbidden access', {
           url: fullUrl,
           method,
           meta: { page: pageInfo, attemptedAction: getActionDescription(method, fullUrl) }
         })
+        const backendMessage = error.response?.data?.message
         notifier.show({
-          message: 'Akses Ditolak',
-          description: 'Anda tidak memiliki izin untuk halaman ini.',
-          severity: 'warning'
+          message: backendMessage ? 'Gagal' : 'Akses Ditolak',
+          description: backendMessage || 'Anda tidak memiliki izin untuk halaman ini.',
+          severity: backendMessage ? 'error' : 'warning'
         })
       } else if (status === 500) {
         LoggerService.error('AxiosInstance.Server', 'Internal server error', {

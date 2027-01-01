@@ -3,7 +3,9 @@ import moment from 'moment/min/moment-with-locales'
 moment.locale('id')
 
 export const formatDate = (dateString) => {
+  if (!dateString) return '-'
   const date = new Date(dateString)
+  if (isNaN(date.getTime())) return '-'
   const options = new Intl.DateTimeFormat('id-ID', {
     year: 'numeric',
     month: 'short',
@@ -13,20 +15,24 @@ export const formatDate = (dateString) => {
 }
 
 export const formatTime = (isoString) => {
+  if (!isoString) return '-'
   const date = new Date(isoString)
+  if (isNaN(date.getTime())) return '-'
   const hours = date.getHours().toString().padStart(2, '0')
   const minutes = date.getMinutes().toString().padStart(2, '0')
   return `${hours}:${minutes}`
 }
 
 export const formatDateTime = (dateString) => {
+  if (!dateString) return '-'
+  const date = new Date(dateString)
+  if (isNaN(date.getTime())) return '-'
   const options = {
     year: 'numeric',
     month: 'short',
     day: 'numeric'
   }
 
-  const date = new Date(dateString)
   const hours = String(date.getHours()).padStart(2, '0')
   const minutes = String(date.getMinutes()).padStart(2, '0')
   const formattedDate = date.toLocaleDateString('id-ID', options).replace(/,/, '')
