@@ -21,6 +21,10 @@ import {
 } from '@mui/material'
 import { IconInfoCircle, IconMinus, IconPlus } from '@tabler/icons-react'
 
+const isRejossHomestay = () =>
+  ['3c25f5f3-0f2f-439f-a638-b986c4421a1e', '315'].includes(localStorage.getItem('outletGuid')) ||
+  (localStorage.getItem('outletName') || '').toLowerCase().includes('rejoss homestay')
+
 const QR_TYPE_OPTIONS = [
   { label: 'Link URL', value: 'LINK_URL' },
   { label: 'Text', value: 'TEXT' }
@@ -326,6 +330,11 @@ export const ReceiptSettingsForm = ({
                 onChange={() => onToggle('showServedBy')}
               />
               <SettingItem
+                label="Jam Masuk & Jam Keluar"
+                checked={settings.showCheckInOutTime}
+                onChange={() => onToggle('showCheckInOutTime')}
+              />
+              <SettingItem
                 label="Jenis Order"
                 checked={settings.showOrderType}
                 onChange={() => onToggle('showOrderType')}
@@ -536,6 +545,13 @@ export const ReceiptSettingsForm = ({
                 checked={settings.showRoomPin}
                 onChange={() => onToggle('showRoomPin')}
               />
+              {isRejossHomestay() && (
+                <SettingItem
+                  label="QR Code PIN Kamar (Khusus Rejoss Homestay)"
+                  checked={settings.showRoomPinQr}
+                  onChange={() => onToggle('showRoomPinQr')}
+                />
+              )}
               <SettingItem
                 label="Voucher Breakfast"
                 checked={settings.showBreakfast}

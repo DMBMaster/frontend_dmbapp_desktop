@@ -31,6 +31,7 @@ export const UseEditProduct = () => {
     is_minibar: false,
     app: false,
     is_inventory: false,
+    is_tax_exempt: false,
     instore: true,
     sale: true
   })
@@ -77,7 +78,8 @@ export const UseEditProduct = () => {
           app: product.app,
           is_inventory: product.is_inventory,
           instore: product.instore,
-          sale: product.sale
+          sale: product.sale,
+          is_tax_exempt: Boolean(product.is_tax_exempt)
         })
       } catch (error) {
         console.log(error)
@@ -125,6 +127,7 @@ export const UseEditProduct = () => {
         is_minibar: formData?.is_minibar || false,
         app: formData?.app || false,
         is_inventory: formData?.is_inventory || false,
+        is_tax_exempt: Boolean(formData?.is_tax_exempt),
         sale: formData?.sale || false,
         instore: formData?.instore || false,
         outlet_id: localStorage.getItem('outletGuid'),

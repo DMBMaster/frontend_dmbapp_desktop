@@ -91,6 +91,7 @@ export const UseAddProduct = () => {
         is_minibar: formOption.miniBar,
         app: formOption.isDMBEnabled,
         is_inventory: formOption.isInventory,
+        is_tax_exempt: Boolean(formOption.isTaxExempt),
         sale: formOption.sale,
         instore: formOption.inStore,
         outlet_id: localStorage.getItem('outletGuid'),

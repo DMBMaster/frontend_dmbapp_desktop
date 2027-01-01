@@ -15,6 +15,7 @@ import {
   DetailTransactionPage,
   FrontOfficeDashboardPage,
   ProductPage,
+  DiscountPage,
   AddProductPage,
   EditProductPage,
   CreateTransactionPage,
@@ -160,6 +161,13 @@ export const appRoutes = [
   {
     path: '/product/detail/:id',
     element: <DetailProductPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/discount',
+    element: <DiscountPage />,
     active: true,
     protected: true,
     redirectTo: '/login'

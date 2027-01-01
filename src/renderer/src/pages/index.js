@@ -6,6 +6,7 @@ import { FrontOfficeDashboardPage } from './homePage/frontOffice'
 import { InfoAppPage } from './infoAppPage'
 import { LoginPage } from './loginPage'
 import { ProductPage } from './productsPage/list'
+import { DiscountPage } from './productsPage/discount'
 import { AddProductPage } from './productsPage/add'
 import { DetailTransactionPage } from './transactionPage/detail'
 import { HistoryTransactionPage } from './transactionPage/history'
@@ -67,6 +68,7 @@ export {
   DetailTransactionPage,
   FrontOfficeDashboardPage,
   ProductPage,
+  DiscountPage,
   AddProductPage,
   EditProductPage,
   DetailProductPage,

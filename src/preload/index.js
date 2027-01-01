@@ -21,6 +21,10 @@ const api = {
     return await ipcRenderer.invoke('print-order-receipt', data)
   },
 
+  saveReceiptPdf: async (data) => {
+    return await ipcRenderer.invoke('save-receipt-pdf', data)
+  },
+
   // Auto updater
   checkForUpdates: () => {
     ipcRenderer.send('check-for-updates')

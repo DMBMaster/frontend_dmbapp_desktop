@@ -368,6 +368,17 @@ export const AddProductPage = () => {
                     <FormControlLabel
                       control={
                         <CustomSwitch
+                          checked={Boolean(formOption.isTaxExempt)}
+                          onChange={(e) =>
+                            setFormOption((prev) => ({ ...prev, isTaxExempt: e.target.checked }))
+                          }
+                        />
+                      }
+                      label="Tidak Dikenakan PPN (Bebas Pajak)"
+                    />
+                    <FormControlLabel
+                      control={
+                        <CustomSwitch
                           checked={formOption.sale}
                           onChange={(e) =>
                             setFormOption((prev) => ({ ...prev, sale: e.target.checked }))

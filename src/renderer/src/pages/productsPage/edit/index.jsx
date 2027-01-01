@@ -389,6 +389,17 @@ export const EditProductPage = () => {
                       }
                       label="Produk Dijual"
                     />
+                    <FormControlLabel
+                      control={
+                        <CustomSwitch
+                          checked={Boolean(formData.is_tax_exempt)}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, is_tax_exempt: e.target.checked }))
+                          }
+                        />
+                      }
+                      label="Tidak Dikenakan PPN (Bebas Pajak)"
+                    />
                   </FormGroup>
                 </CardContent>
               </Card>

@@ -1,5 +1,6 @@
-import { ipcMain, BrowserWindow, app } from 'electron'
+import { ipcMain, BrowserWindow, app, dialog } from 'electron'
 import path from 'path'
+import { writeFile } from 'fs/promises'
 import ThermalPrinter from 'node-thermal-printer'
 const { printer: ThermalPrinterLib, types: PrinterTypes } = ThermalPrinter
 
@@ -63,6 +64,14 @@ const printOrderReceiptInternal = async (data = {}) => {
       } catch (e) { console.error(e) }
     })()`)
 
+    // Tunggu logo selesai dimuat (maks. 3 detik) agar ikut tercetak
+    await rWin.webContents.executeJavaScript(`Promise.race([
+      Promise.all([...document.images].map((img) =>
+        img.complete ? true : new Promise((done) => { img.onload = img.onerror = done })
+      )),
+      new Promise((done) => setTimeout(done, 3000))
+    ]).then(() => true)`)
+
     const copies = Math.max(1, Number(data?.copies || 1))
     const pageSize = getPageSizeFromReceipt(data?.paperSize)
 
@@ -99,7 +108,39 @@ const printOrderReceiptInternal = async (data = {}) => {
   }
 }
 
+// Simpan struk sebagai PDF selebar kertas thermal
+const saveReceiptPdf = async ({ html, paperSize, fileName }) => {
+  const { canceled, filePath } = await dialog.showSaveDialog({
+    defaultPath: String(fileName || 'Struk.pdf').replace(/[\\/:*?"<>|]/g, '-'),
+    filters: [{ name: 'PDF', extensions: ['pdf'] }]
+  })
+  if (canceled || !filePath) return { success: false, canceled: true }
+
+  const pdfWin = new BrowserWindow({ show: false, webPreferences: { javascript: true } })
+  try {
+    await pdfWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+    const heightPx = await pdfWin.webContents.executeJavaScript(
+      'document.querySelector(".rcpt").scrollHeight'
+    )
+    const pdf = await pdfWin.webContents.printToPDF({
+      printBackground: true,
+      margins: { marginType: 'none' },
+      // Ukuran dalam inci (96 px = 1 inci)
+      pageSize: { width: (paperSize === 'MM80' ? 80 : 58) / 25.4, height: (heightPx + 24) / 96 }
+    })
+    await writeFile(filePath, pdf)
+    return { success: true }
+  } catch (error) {
+    console.error('Save receipt PDF error:', error)
+    return { success: false, error: error.message }
+  } finally {
+    if (!pdfWin.isDestroyed()) pdfWin.close()
+  }
+}
+
 export function registerPrinterIpc() {
+  ipcMain.handle('save-receipt-pdf', (_, data) => saveReceiptPdf(data))
+
   ipcMain.on('print-order-receipt', (_, data) => {
     void printOrderReceiptInternal(data)
   })
@@ -112,7 +153,9 @@ export function registerPrinterIpc() {
     try {
       const { printerIp, printerPort = 9100, ...printData } = data
       const receiptSettings = printData.receiptSettings || {}
-      const useCustomHeader = Boolean(receiptSettings.customHeaderText && receiptSettings.headerText)
+      const useCustomHeader = Boolean(
+        receiptSettings.customHeaderText && receiptSettings.headerText
+      )
       const showUnitPrice = receiptSettings.showUnitPrice !== false
       const showNotes = receiptSettings.showNotes !== false
 
