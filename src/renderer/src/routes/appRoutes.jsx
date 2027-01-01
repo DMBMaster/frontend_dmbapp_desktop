@@ -119,6 +119,10 @@ import {
   TransportLayoutsPage,
   TransportRoutesPage,
   TransportTripsPage,
+  XenplatformApprovalPage,
+  TargetPage,
+  StockPrintPage,
+  DnaGroupPage,
   ReportVisitPage,
   InvoicePage,
   CreateInvoicePage,
@@ -1248,6 +1252,34 @@ export const appRoutes = [
   {
     path: '/transport/trips',
     element: <TransportTripsPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/office/xenplatform-approval',
+    element: <XenplatformApprovalPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/other/target',
+    element: <TargetPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/print',
+    element: <StockPrintPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/dashboard/dnagroup',
+    element: <DnaGroupPage />,
     active: true,
     protected: true,
     redirectTo: '/login'

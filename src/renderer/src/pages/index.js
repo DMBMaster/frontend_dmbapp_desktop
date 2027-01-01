@@ -155,7 +155,16 @@ import TransportLayoutsPage from './transportPage/layouts'
 import TransportRoutesPage from './transportPage/routes'
 import TransportTripsPage from './transportPage/trips'
 
+import XenplatformApprovalPage from './officePage/xenplatformApproval'
+import TargetPage from './otherPage/target'
+import StockPrintPage from './productsPage/stockPrint'
+import DnaGroupPage from './homePage/dnaGroup'
+
 export {
+  XenplatformApprovalPage,
+  TargetPage,
+  StockPrintPage,
+  DnaGroupPage,
   TransportLayoutsPage,
   TransportRoutesPage,
   TransportTripsPage,

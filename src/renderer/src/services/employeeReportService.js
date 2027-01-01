@@ -30,6 +30,11 @@ const EmployeeReportService = () => {
     savePayrollSetting: (guid, body) =>
       api.put(`/attendance/employee-payroll-settings/${guid}`, body),
 
+    getCareers: (params) => get('/attendance/career-history', params),
+    createCareer: (body) => api.post('/attendance/career-history', body),
+    getCasbons: (params) => get('/trx-service/casbon-employee', params),
+    createCasbon: (body) => api.post('/trx-service/casbon-employee', body),
+
     getCheckpoints: (params) => get('/attendance/patrol-checkpoints', params),
     getPatrolLogs: (params) => get('/attendance/patrol-logs', params),
     saveCheckpoint: (guid, body) =>

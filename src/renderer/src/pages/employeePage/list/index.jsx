@@ -47,6 +47,7 @@ import { useNetworkStore } from '@renderer/store/networkStore'
 import { UseListEmployee } from './hook/useListEmployee'
 import ProfileDialog from './components/ProfileDialog'
 import SalaryDialog from './components/SalaryDialog'
+import CareerDialog from './components/CareerDialog'
 import CustomSelect from '@renderer/components/ui/form/theme-elements/CustomSelect'
 import CustomFormLabel from '@renderer/components/ui/forms/theme-elements/CustomFormLabel'
 import { listOutlets } from '@renderer/utils/config'
@@ -630,6 +631,13 @@ export const ListEmployeePage = () => {
           guid={selectedEmployee.guid}
           onSaved={fetchData}
           onClose={() => setOpenDialog((prev) => ({ ...prev, profile: false }))}
+        />
+      )}
+      {openDialog.career && selectedEmployee && (
+        <CareerDialog
+          employee={selectedEmployee}
+          canCreate={permissions.create}
+          onClose={() => setOpenDialog((prev) => ({ ...prev, career: false }))}
         />
       )}
       {openDialog.salary && selectedEmployee && (

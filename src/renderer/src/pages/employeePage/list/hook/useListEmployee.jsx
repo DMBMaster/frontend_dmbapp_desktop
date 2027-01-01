@@ -27,6 +27,7 @@ import {
   IconEdit,
   IconPassword,
   IconSend2,
+  IconBriefcase,
   IconUser,
   IconCash
 } from '@tabler/icons-react'
@@ -565,6 +566,17 @@ export const UseListEmployee = () => {
                 }}
               >
                 <IconCash width={22} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Karir & Kasbon">
+              <IconButton
+                color="primary"
+                onClick={() => {
+                  setSelectedEmployee(info.row.original)
+                  setOpenDialog((prev) => ({ ...prev, career: true }))
+                }}
+              >
+                <IconBriefcase width={22} />
               </IconButton>
             </Tooltip>
             <Tooltip title="Atur Jadwal Shift">
