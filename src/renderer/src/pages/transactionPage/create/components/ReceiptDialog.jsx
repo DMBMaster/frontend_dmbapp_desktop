@@ -10,13 +10,18 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle
+  DialogTitle,
+  IconButton,
+  Stack,
+  Tooltip
 } from '@mui/material'
-import { IconFileTypePdf, IconPrinter } from '@tabler/icons-react'
+import { IconFileTypePdf, IconPrinter, IconSettings } from '@tabler/icons-react'
 import { useNotifier } from '@renderer/components/core/NotificationProvider'
 import ReceiptService from '@renderer/services/receiptService'
 import PosService from '@renderer/services/posService'
-import { buildTransactionReceiptHTML, resolveOutlet } from './receiptTemplate'
+import { buildReceiptBlocks, renderReceiptHTML, resolveOutlet } from './receiptTemplate'
+import PrinterSettingsDialog from './PrinterSettingsDialog'
+import { loadPrinterSettings, printBlocks } from '../utils/printer'
 
 const countKey = (id) => `receipt_print_count_${id}`
 
@@ -89,16 +94,35 @@ const ReceiptDialog = ({ trx, onClose }) => {
   const limitReached = limit > 0 && count >= limit
   const codepin = trx.codepin_guid || trx.transaction_item?.[0]?.codepin_guid
 
-  const html =
-    settings === undefined
-      ? ''
-      : buildTransactionReceiptHTML(trx, settings, {
-          qrSvg: codepin
-            ? renderToStaticMarkup(
-                <QRCodeSVG value={`https://satu.dmbapp.cloud/guest-pin/${codepin}`} size={90} />
-              )
-            : ''
-        })
+  const [printerOpen, setPrinterOpen] = useState(false)
+  const [qrImage, setQrImage] = useState('')
+
+  // QR diubah ke PNG supaya bisa dicetak sebagai gambar oleh printer thermal
+  useEffect(() => {
+    if (!codepin) return
+    const svg = renderToStaticMarkup(
+      <QRCodeSVG
+        xmlns="http://www.w3.org/2000/svg"
+        value={`https://satu.dmbapp.cloud/guest-pin/${codepin}`}
+        size={200}
+        marginSize={2}
+      />
+    )
+    const image = new Image()
+    image.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 200
+      canvas.getContext('2d').drawImage(image, 0, 0, 200, 200)
+      setQrImage(canvas.toDataURL('image/png'))
+    }
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  }, [codepin])
+
+  // Ukuran kertas di pengaturan printer (per komputer) didahulukan
+  const paperSize = loadPrinterSettings().paperSize || settings?.paperSize || 'MM58'
+  const ready = settings !== undefined && (!codepin || Boolean(qrImage))
+  const blocks = ready ? buildReceiptBlocks(trx, settings, { qrImage }) : []
+  const html = ready ? renderReceiptHTML(blocks, paperSize) : ''
 
   const notifyError = (description) =>
     notifier.show({ message: 'Gagal', description, severity: 'error' })
@@ -106,11 +130,7 @@ const ReceiptDialog = ({ trx, onClose }) => {
   const print = async () => {
     setBusy(true)
     try {
-      const result = await window.api.printOrderReceipt({
-        contentHTML: html,
-        paperSize: settings?.paperSize || 'MM58',
-        copies: 1
-      })
+      const result = await printBlocks(blocks, loadPrinterSettings(), paperSize)
       if (!result?.success) return notifyError(result?.error || 'Gagal mencetak struk')
 
       if (trxId) {
@@ -129,7 +149,7 @@ const ReceiptDialog = ({ trx, onClose }) => {
     try {
       const result = await window.api.saveReceiptPdf({
         html,
-        paperSize: settings?.paperSize || 'MM58',
+        paperSize,
         fileName: `Struk-${trx.transaction_no || 'DMB'}.pdf`
       })
       if (!result?.success && !result?.canceled) notifyError(result?.error)
@@ -142,7 +162,16 @@ const ReceiptDialog = ({ trx, onClose }) => {
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Preview Struk</DialogTitle>
+      <DialogTitle>
+        <Stack direction="row" justifyContent="space-between" alignItems="center">
+          Preview Struk
+          <Tooltip title="Pengaturan printer">
+            <IconButton onClick={() => setPrinterOpen(true)}>
+              <IconSettings size={18} />
+            </IconButton>
+          </Tooltip>
+        </Stack>
+      </DialogTitle>
       <DialogContent dividers sx={{ bgcolor: 'grey.100' }}>
         {limit > 0 && (
           <Alert severity={limitReached ? 'error' : 'info'} sx={{ mb: 1.5 }}>
@@ -162,7 +191,7 @@ const ReceiptDialog = ({ trx, onClose }) => {
             }}
             sx={{
               display: 'block',
-              width: settings?.paperSize === 'MM80' ? 300 : 220,
+              width: paperSize === 'MM80' ? 320 : 240,
               minHeight: 360,
               mx: 'auto',
               border: 'none',
@@ -197,6 +226,7 @@ const ReceiptDialog = ({ trx, onClose }) => {
           Print
         </Button>
       </DialogActions>
+      {printerOpen && <PrinterSettingsDialog onClose={() => setPrinterOpen(false)} />}
     </Dialog>
   )
 }

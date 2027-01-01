@@ -19,6 +19,8 @@ import {
   TextField,
   Typography
 } from '@mui/material'
+import { useState } from 'react'
+import PrinterSettingsDialog from '@renderer/pages/transactionPage/create/components/PrinterSettingsDialog'
 import { IconInfoCircle, IconMinus, IconPlus } from '@tabler/icons-react'
 
 const isRejossHomestay = () =>
@@ -121,6 +123,8 @@ export const ReceiptSettingsForm = ({
   onAddSocial,
   onRemoveSocial
 }) => {
+  const [printerOpen, setPrinterOpen] = useState(false)
+
   return (
     <Box>
       <Card variant="outlined" sx={{ borderRadius: 2, borderColor: 'grey.300', mb: 2 }}>
@@ -148,6 +152,10 @@ export const ReceiptSettingsForm = ({
               </Box>
             ))}
           </RadioGroup>
+          <Button variant="outlined" size="small" onClick={() => setPrinterOpen(true)}>
+            Pengaturan Printer Komputer Ini
+          </Button>
+          {printerOpen && <PrinterSettingsDialog onClose={() => setPrinterOpen(false)} />}
         </CardContent>
       </Card>
 

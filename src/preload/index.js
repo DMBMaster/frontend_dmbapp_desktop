@@ -21,6 +21,12 @@ const api = {
     return await ipcRenderer.invoke('print-order-receipt', data)
   },
 
+  printEscpos: async (data) => {
+    return await ipcRenderer.invoke('escpos-print', data)
+  },
+  listPrinters: async () => {
+    return await ipcRenderer.invoke('list-printers')
+  },
   saveReceiptPdf: async (data) => {
     return await ipcRenderer.invoke('save-receipt-pdf', data)
   },

@@ -1,8 +1,10 @@
-import { ipcMain, BrowserWindow, app, dialog } from 'electron'
+import { ipcMain, BrowserWindow, app, dialog, nativeImage, net } from 'electron'
 import path from 'path'
 import { writeFile } from 'fs/promises'
 import ThermalPrinter from 'node-thermal-printer'
 const { printer: ThermalPrinterLib, types: PrinterTypes } = ThermalPrinter
+import { buildEscposReceipt, paperDots } from '../services/escpos.service.js'
+import { sendToNetworkPrinter, sendToWindowsPrinter } from '../services/rawPrinter.service.js'
 
 const getPageSizeFromReceipt = (paperSize = 'MM58') => {
   if (paperSize === 'MM80') {
@@ -138,7 +140,77 @@ const saveReceiptPdf = async ({ html, paperSize, fileName }) => {
   }
 }
 
+// Gambar (logo/QR) → raster 1-bit selebar kertas, diposisikan di tengah
+const toRaster = async (source, maxWidth, maxHeight, paperWidth) => {
+  let image
+  if (source.startsWith('data:')) image = nativeImage.createFromDataURL(source)
+  else {
+    const response = await net.fetch(source, { signal: AbortSignal.timeout(5000) })
+    if (!response.ok) return null
+    image = nativeImage.createFromBuffer(Buffer.from(await response.arrayBuffer()))
+  }
+  // Hanya PNG/JPG yang bisa dibaca nativeImage
+  if (image.isEmpty()) return null
+
+  const size = image.getSize()
+  const scale = Math.min(maxWidth / size.width, maxHeight / size.height)
+  const width = Math.max(1, Math.round(size.width * scale))
+  const height = Math.max(1, Math.round(size.height * scale))
+  const pixels = image.resize({ width, height, quality: 'best' }).toBitmap() // BGRA
+
+  const rowBytes = paperWidth / 8
+  const data = Buffer.alloc(rowBytes * height)
+  const offset = Math.floor((paperWidth - width) / 2)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4
+      const alpha = pixels[i + 3]
+      const light = 0.114 * pixels[i] + 0.587 * pixels[i + 1] + 0.299 * pixels[i + 2]
+      if (alpha < 128 || light > 160) continue
+      const dot = x + offset
+      data[y * rowBytes + (dot >> 3)] |= 0x80 >> (dot % 8)
+    }
+  }
+  return { width: paperWidth, height, data }
+}
+
+const printEscpos = async ({ blocks = [], printer = {} }) => {
+  try {
+    const paperSize = printer.paperSize || 'MM58'
+    const dots = paperDots(paperSize)
+    const ready = await Promise.all(
+      blocks.map(async (block) => {
+        const source = block.type === 'logo' ? block.src : block.type === 'qr' ? block.image : ''
+        if (!source) return block
+        const [w, h] = block.type === 'logo' ? [dots / 2, 160] : [200, 200]
+        // Gambar gagal dimuat tidak boleh menggagalkan cetak struk
+        const raster = await toRaster(source, w, h, dots).catch(() => null)
+        return { ...block, raster }
+      })
+    )
+    const buffer = buildEscposReceipt(ready, { paperSize, cut: printer.cut !== false })
+
+    if (printer.mode === 'lan') {
+      if (!printer.ip) throw new Error('IP printer belum diisi')
+      await sendToNetworkPrinter(printer.ip, printer.port || 9100, buffer)
+    } else {
+      // USB di luar Windows: renderer memakai cetak lewat driver
+      if (process.platform !== 'win32') return { success: false, unsupported: true }
+      await sendToWindowsPrinter(printer.printerName, buffer)
+    }
+    return { success: true }
+  } catch (error) {
+    console.error('ESC/POS print error:', error)
+    return { success: false, error: error.message }
+  }
+}
+
 export function registerPrinterIpc() {
+  ipcMain.handle('escpos-print', (_, data) => printEscpos(data))
+  ipcMain.handle('list-printers', async (event) => {
+    const printers = await event.sender.getPrintersAsync()
+    return printers.map((p) => ({ name: p.name, label: p.displayName || p.name }))
+  })
   ipcMain.handle('save-receipt-pdf', (_, data) => saveReceiptPdf(data))
 
   ipcMain.on('print-order-receipt', (_, data) => {

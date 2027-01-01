@@ -1,4 +1,6 @@
-// Struk transaksi, disamakan dengan versi web (transaction/history/Receipt.jsx)
+// Struk transaksi, disamakan dengan versi web (transaction/history/Receipt.jsx).
+// Isi struk disusun sekali sebagai daftar blok, lalu dipakai oleh preview/PDF
+// (renderReceiptHTML) dan cetak ESC/POS (main/services/escpos.service.js).
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -77,15 +79,15 @@ export const resolveOutlet = (trx = {}) => {
   }
 }
 
-const SEP = '<div class="sep"></div>'
-const line = (text, cls = '') => `<div class="${cls}">${escapeHtml(text)}</div>`
-const info = (label, value) =>
-  `<div class="info"><span class="label">${label}</span><span>: ${escapeHtml(value)}</span></div>`
-const row = (label, value, cls = '') =>
-  `<div class="row ${cls}"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`
-const money = (label, value, cls) => row(label, `Rp ${num(value)}`, cls)
+const SEP = { type: 'sep' }
+const DOUBLE_SEP = { type: 'sep', char: '=' }
+const line = (text, style = {}) => ({ type: 'text', text: String(text), ...style })
+const center = (text, style) => line(text, { align: 'center', ...style })
+const info = (label, value) => ({ type: 'info', label, value: String(value) })
+const row = (left, right, style = {}) => ({ type: 'row', left, right, ...style })
+const money = (label, value, style) => row(label, `Rp ${num(value)}`, style)
 
-export const buildTransactionReceiptHTML = (trx, settings, { qrSvg = '' } = {}) => {
+export const buildReceiptBlocks = (trx, settings, { qrImage = '' } = {}) => {
   const s = (key, fallback = true) => settings?.[key] ?? fallback
   const outlet = resolveOutlet(trx)
   const items = trx.transaction_item || []
@@ -95,22 +97,22 @@ export const buildTransactionReceiptHTML = (trx, settings, { qrSvg = '' } = {}) 
   const parts = []
 
   // ── Header ──
-  if (s('showLogo') && outlet.logo) {
-    parts.push(`<div class="center"><img class="logo" src="${escapeHtml(outlet.logo)}"/></div>`)
+  if (s('showLogo') && outlet.logo) parts.push({ type: 'logo', src: outlet.logo })
+  if (s('showBusinessName') && outlet.business_name && outlet.business_name !== outlet.name) {
+    parts.push(center(outlet.business_name, { bold: true }))
   }
+  if (s('showOutletName')) parts.push(center(outlet.name, { bold: true, big: true }))
   const header = [
-    [s('showBusinessName'), outlet.business_name, 'center bold'],
-    [s('showOutletName'), outlet.name, 'center bold'],
-    [s('showAddress'), outlet.address, 'center small'],
-    [s('showCity', false), outlet.city, 'center small'],
-    [s('showProvince', false), outlet.province, 'center small'],
-    [s('showCountry', false), outlet.country, 'center small'],
-    [s('showPhone'), outlet.phone, 'center small'],
-    [s('showEmail', false), outlet.email, 'center small'],
-    [s('customHeaderText', false), settings?.headerText, 'center small pre']
+    [s('showAddress'), outlet.address],
+    [s('showCity', false), outlet.city],
+    [s('showProvince', false), outlet.province],
+    [s('showCountry', false), outlet.country],
+    [s('showPhone'), outlet.phone],
+    [s('showEmail', false), outlet.email],
+    [s('customHeaderText', false), settings?.headerText]
   ]
-  header.forEach(([show, text, cls]) => show && text && parts.push(line(text, cls)))
-  parts.push(SEP, line('BILL / STRUK', 'center bold'))
+  header.forEach(([show, text]) => show && text && parts.push(center(text)))
+  parts.push(DOUBLE_SEP, center('BILL / STRUK', { bold: true }), SEP)
 
   // ── Info transaksi ──
   const date = isHotel ? trx.booking_date || trx.created_at : trx.created_at
@@ -202,26 +204,30 @@ export const buildTransactionReceiptHTML = (trx, settings, { qrSvg = '' } = {}) 
       .filter(Boolean)
       .join('')
 
-    let html = line(name, 'bold')
+    const blocks = [line(name, { bold: true })]
     if (s('showExtras')) {
       ;(item.extras || []).forEach((extra) => {
-        html += row(`+ ${extra.name}`, `${extra.qty} x Rp ${num(extra.price)}`, 'small indent')
+        blocks.push(
+          row(`+ ${extra.name}`, `${extra.qty} x Rp ${num(extra.price)}`, { indent: true })
+        )
       })
     }
     const unit = s('showUnitPrice') ? ` x ${price === 0 ? 'FREE' : `Rp ${num(price)}`}` : ' x'
-    html += row(`${qty}${unit}`, total === 0 ? 'FREE' : `Rp ${num(total)}`)
+    blocks.push(row(`${qty}${unit}`, total === 0 ? 'FREE' : `Rp ${num(total)}`))
     if (discount > 0) {
       const percent =
         item.discount_type === 'percentage' && discNominal > 0 ? ` (${discNominal}%)` : ''
-      html += row(`DISKON${percent}:`, `- Rp ${num(discount)}`, 'small indent')
+      blocks.push(row(`DISKON${percent}:`, `- Rp ${num(discount)}`, { indent: true }))
     }
-    return html
+    return blocks
   }
 
   const isExempt = (it) => Boolean(it.is_tax_exempt || it.product_detail?.is_tax_exempt)
   const exempt = items.filter(isExempt)
   const split = exempt.length > 0
-  ;(split ? items.filter((it) => !isExempt(it)) : items).forEach((it) => parts.push(renderItem(it)))
+  ;(split ? items.filter((it) => !isExempt(it)) : items).forEach((it) =>
+    parts.push(...renderItem(it))
+  )
   parts.push(SEP)
 
   // ── Ringkasan ──
@@ -248,9 +254,9 @@ export const buildTransactionReceiptHTML = (trx, settings, { qrSvg = '' } = {}) 
     parts.push(money('Sub Total', taxable))
     if (discount > 0) parts.push(row(discountLabel, `- Rp ${num(discount)}`))
     if (tax > 0 && (isSpa || !trx.tax_name)) pbRows()
-    parts.push(SEP, money('Total Bill', taxable + tax, 'bold'), SEP)
-    exempt.forEach((it) => parts.push(renderItem(it)))
-    parts.push(SEP, money('Total Item', exemptTotal, 'bold'), SEP)
+    parts.push(SEP, money('Total Bill', taxable + tax, { bold: true }), SEP)
+    exempt.forEach((it) => parts.push(...renderItem(it)))
+    parts.push(SEP, money('Total Item', exemptTotal, { bold: true }), SEP)
   } else {
     if (sub !== grand) parts.push(money('Subtotal', sub))
     if (discount > 0) parts.push(row(discountLabel, `- Rp ${num(discount)}`))
@@ -267,7 +273,7 @@ export const buildTransactionReceiptHTML = (trx, settings, { qrSvg = '' } = {}) 
     if (trx.service_charge > 0) parts.push(money('Service', trx.service_charge))
   }
 
-  parts.push(money(split ? 'Grand Total' : 'TOTAL', grand || sub, 'bold'))
+  parts.push(money(split ? 'Grand Total' : 'TOTAL', grand || sub, { bold: true, big: true }))
   if (trx.total_paid > 0) parts.push(money(trx.paid_by || 'Dibayar', trx.total_paid))
   if (trx.status === 'PAID' && trx.paid_by === 'Cash' && (trx.return_cash > 0 || split)) {
     parts.push(money('Kembali', trx.return_cash))
@@ -275,43 +281,67 @@ export const buildTransactionReceiptHTML = (trx, settings, { qrSvg = '' } = {}) 
   parts.push(SEP)
 
   // ── Footer ──
-  if (s('showNotes') && trx.notes) parts.push(line(`Catatan: ${trx.notes}`, 'small'))
+  if (s('showNotes') && trx.notes) parts.push(line(`Catatan: ${trx.notes}`))
   if (s('customFooterText', false)) {
-    if (settings?.footerText) parts.push(line(settings.footerText, 'center small pre'))
+    if (settings?.footerText) parts.push(center(settings.footerText))
   } else {
-    parts.push(line('Terima kasih atas kunjungan Anda!', 'center'))
+    parts.push(center('Terima kasih atas\nkunjungan Anda!'))
   }
-  if (qrSvg) {
-    parts.push(line('Scan Cek Kunci / PIN Mandiri:', 'center small bold'))
-    parts.push(`<div class="center">${qrSvg}</div>`)
+  if (qrImage) {
+    parts.push(center('Scan Cek Kunci / PIN Mandiri:', { bold: true }))
+    parts.push({ type: 'qr', image: qrImage })
   } else if (s('customQR', false) && settings?.qrLink) {
-    if (settings.qrTitle) parts.push(line(settings.qrTitle, 'center small'))
-    parts.push(line(settings.qrLink, 'center small break'))
+    if (settings.qrTitle) parts.push(center(settings.qrTitle))
+    parts.push(center(settings.qrLink))
   }
 
-  const width = s('paperSize', 'MM58') === 'MM80' ? 280 : 200
+  return parts
+}
+
+const blockHTML = (b) => {
+  const cls = [b.bold && 'bold', b.big && 'big', b.indent && 'indent', b.align]
+    .filter(Boolean)
+    .join(' ')
+  if (b.type === 'sep') return `<div class="sep${b.char === '=' ? ' double' : ''}"></div>`
+  if (b.type === 'logo') {
+    return `<div class="center"><img class="logo" src="${escapeHtml(b.src)}"/></div>`
+  }
+  if (b.type === 'qr') return `<div class="center"><img class="qr" src="${b.image}"/></div>`
+  if (b.type === 'info') {
+    return `<div class="info"><span class="label">${escapeHtml(b.label)}</span><span>: ${escapeHtml(b.value)}</span></div>`
+  }
+  if (b.type === 'row') {
+    return `<div class="row ${cls}"><span>${escapeHtml(b.left)}</span><span>${escapeHtml(b.right)}</span></div>`
+  }
+  return `<div class="text ${cls}">${escapeHtml(b.text)}</div>`
+}
+
+export const renderReceiptHTML = (blocks, paperSize = 'MM58') => {
+  // Lebar mengikuti jumlah kolom printer thermal: 32 (58mm) atau 48 (80mm)
+  const wide = paperSize === 'MM80'
   return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8"/>
 <style>
   body { margin: 0; background: #fff; }
-  .rcpt { width: ${width}px; margin: 0 auto; padding: 4px 0; color: #000;
-    font: 11px/1.4 'Courier New', Courier, monospace; }
+  .rcpt { width: ${wide ? 48 : 32}ch; margin: 0 auto; padding: 4px 0; color: #000;
+    font: ${wide ? 10 : 11}px/1.4 'Courier New', Courier, monospace; }
   .rcpt .center { text-align: center; }
   .rcpt .bold { font-weight: bold; }
-  .rcpt .small { font-size: 10px; }
-  .rcpt .pre { white-space: pre-line; }
-  .rcpt .break { word-break: break-all; }
-  .rcpt .indent { padding-left: 8px; }
-  .rcpt .logo { max-width: 80px; max-height: 60px; }
+  .rcpt .big { font-size: 1.35em; }
+  .rcpt .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rcpt .indent { padding-left: 2ch; }
+  .rcpt .logo { max-width: 55%; max-height: 70px; }
+  .rcpt .qr { width: 110px; }
   .rcpt .sep { border-top: 1px dashed #000; margin: 5px 0; }
+  .rcpt .sep.double { border-top: 3px double #000; }
   .rcpt .info { display: flex; }
-  .rcpt .info .label { width: 70px; flex-shrink: 0; }
-  .rcpt .row { display: flex; justify-content: space-between; gap: 6px; }
-  .rcpt .row span:last-child { text-align: right; white-space: nowrap; }
+  .rcpt .info .label { width: 11ch; flex-shrink: 0; }
+  .rcpt .row { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1ch; }
+  .rcpt .row span:last-child { margin-left: auto; white-space: nowrap; }
 </style>
 </head>
-<body><div class="rcpt">${parts.join('')}</div></body>
+<body><div class="rcpt">${blocks.map(blockHTML).join('')}</div></body>
 </html>`
 }
