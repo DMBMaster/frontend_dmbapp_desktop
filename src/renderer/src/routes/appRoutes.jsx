@@ -52,6 +52,73 @@ import {
   ReportPresensiPage,
   ReportProfitPage,
   ReportCommissionPage,
+  ReportHubPage,
+  ReportRevenuePage,
+  ReportChannelPage,
+  ReportProductPage,
+  ReportPaymentMethodPage,
+  ReportRoomSalesPage,
+  ReportTableSalesPage,
+  ReportCheckinAnalysisPage,
+  ReportFrontOfficePage,
+  ReportHousekeepingPage,
+  ReportLatenessPage,
+  ReportBreakfastPage,
+  ReportTaxPage,
+  ReportPrintLogPage,
+  SmartLockLogPage,
+  CommissionSettingPage,
+  BankSettingPage,
+  BalancePage,
+  BillingPage,
+  RoleSettingPage,
+  ApprovalSettingPage,
+  RoomSettingPage,
+  PaymentGatewayPage,
+  MerchantSettingPage,
+  AttendancePage,
+  OvertimePage,
+  RecapPage,
+  ReprimandPage,
+  ActivityPage,
+  SalesMonitoringPage,
+  CommissionPage,
+  PayrollPage,
+  PatrolPage,
+  BreakfastListPage,
+  BreakfastDetailPage,
+  GuestTransactionPage,
+  OtaTransactionPage,
+  ChannelManagerPage,
+  OutOfOrderPage,
+  WorkOrderPage,
+  WarehousePage,
+  FinanceSchedulerPage,
+  FinanceCalendarPage,
+  AssetListPage,
+  AssetCategoryPage,
+  AssetFormPage,
+  AssetMaintenancePage,
+  AssetTransferPage,
+  AssetTransferCreatePage,
+  AssetViewPage,
+  AssetWorkOrderPage,
+  MailPage,
+  DispositionPage,
+  TrackerItemsPage,
+  TrackerItemCreatePage,
+  TrackerSubLocationsPage,
+  TrackerTasksPage,
+  TrackerConsumptionPage,
+  FarmDashboardPage,
+  FarmChickInPage,
+  FarmDailyRecordsPage,
+  FarmFeedReceiptsPage,
+  FarmFlocksHistoryPage,
+  FarmRecordsHistoryPage,
+  TransportLayoutsPage,
+  TransportRoutesPage,
+  TransportTripsPage,
   ReportVisitPage,
   InvoicePage,
   CreateInvoicePage,
@@ -69,7 +136,14 @@ import {
   VoucherPage,
   DynamicPricingPage,
   DynamicDmbPricingPage,
-  ProductConnectionsPage
+  ProductConnectionsPage,
+  CustomerPage,
+  CustomerFormPage,
+  NightAuditPage,
+  ReceivePage,
+  CreateReceivePage,
+  SupplierQuotationPage,
+  TerminalSettingPage
 } from '@renderer/pages'
 import { CrashTestPage } from '@renderer/pages/crashTestPage'
 
@@ -586,6 +660,594 @@ export const appRoutes = [
   {
     path: '/other/satuan',
     element: <UnitPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/customers',
+    element: <CustomerPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/customers/add',
+    element: <CustomerFormPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/customers/edit/:id',
+    element: <CustomerFormPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/night-audit',
+    element: <NightAuditPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/inventory/receive',
+    element: <ReceivePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/inventory/receive/create',
+    element: <CreateReceivePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/inventory/purchase/quotation',
+    element: <SupplierQuotationPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/terminals',
+    element: <TerminalSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report',
+    element: <ReportHubPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/revenue',
+    element: <ReportRevenuePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/channel',
+    element: <ReportChannelPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/product',
+    element: <ReportProductPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/payment-method',
+    element: <ReportPaymentMethodPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/room-sales',
+    element: <ReportRoomSalesPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/table-sales',
+    element: <ReportTableSalesPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/checkin-analysis',
+    element: <ReportCheckinAnalysisPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/front-office',
+    element: <ReportFrontOfficePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/housekeeping',
+    element: <ReportHousekeepingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/lateness',
+    element: <ReportLatenessPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/breakfast',
+    element: <ReportBreakfastPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/tax',
+    element: <ReportTaxPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/report/print',
+    element: <ReportPrintLogPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/smartlock',
+    element: <SmartLockLogPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/commission',
+    element: <CommissionSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/banks',
+    element: <BankSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/balance',
+    element: <BalancePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/billing',
+    element: <BillingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/roles',
+    element: <RoleSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/approval',
+    element: <ApprovalSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/rooms',
+    element: <RoomSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/rateplan',
+    element: <RatePlanPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/payment-gateway',
+    element: <PaymentGatewayPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/merchant',
+    element: <MerchantSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/roles/add',
+    element: <RoleSettingPage initialTab={1} />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/setting/roles/existing',
+    element: <RoleSettingPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/attendance',
+    element: <AttendancePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/overtime',
+    element: <OvertimePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/recap',
+    element: <RecapPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/reprimand',
+    element: <ReprimandPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/activity',
+    element: <ActivityPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/sales',
+    element: <SalesMonitoringPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/commission',
+    element: <CommissionPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/employee/payroll',
+    element: <PayrollPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/patrol',
+    element: <PatrolPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/breakfast',
+    element: <BreakfastListPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/breakfast/detail/:slug',
+    element: <BreakfastDetailPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/guest',
+    element: <GuestTransactionPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/ota',
+    element: <OtaTransactionPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transaction/sales',
+    element: <SalesMonitoringPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/product/channel-manager',
+    element: <ChannelManagerPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/housekeeping/rooms',
+    element: <RoomSettingPage housekeeping />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/housekeeping/ooo',
+    element: <OutOfOrderPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/housekeeping/ooo/:slug',
+    element: <WorkOrderPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/inventory/warehouse',
+    element: <WarehousePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/inventory/opname/adjustment',
+    element: <CreateStockOpnamePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/finance/scheduler',
+    element: <FinanceSchedulerPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/finance/calendar',
+    element: <FinanceCalendarPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset',
+    element: <AssetListPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/category',
+    element: <AssetCategoryPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/create',
+    element: <AssetFormPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/edit/:slug',
+    element: <AssetFormPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/maintenance',
+    element: <AssetMaintenancePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/transfer',
+    element: <AssetTransferPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/transfer/create',
+    element: <AssetTransferCreatePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/view/:slug',
+    element: <AssetViewPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/asset/work-order',
+    element: <AssetWorkOrderPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/office/mail/incoming',
+    element: <MailPage key="incoming" type="incoming" />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/office/mail/outgoing',
+    element: <MailPage key="outgoing" type="outgoing" />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/office/mail/archive',
+    element: <MailPage key="document" type="document" />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/office/mail/disposition',
+    element: <DispositionPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/tracker/items',
+    element: <TrackerItemsPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/tracker/items/create',
+    element: <TrackerItemCreatePage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/tracker/sub-locations',
+    element: <TrackerSubLocationsPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/tracker/tasks',
+    element: <TrackerTasksPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/tracker/consumption',
+    element: <TrackerConsumptionPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/farm/dashboard',
+    element: <FarmDashboardPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/farm/chick-in',
+    element: <FarmChickInPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/farm/daily-records',
+    element: <FarmDailyRecordsPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/farm/feed-receipts',
+    element: <FarmFeedReceiptsPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/farm/flocks-history',
+    element: <FarmFlocksHistoryPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/farm/records-history',
+    element: <FarmRecordsHistoryPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transport/layouts',
+    element: <TransportLayoutsPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transport/routes',
+    element: <TransportRoutesPage />,
+    active: true,
+    protected: true,
+    redirectTo: '/login'
+  },
+  {
+    path: '/transport/trips',
+    element: <TransportTripsPage />,
     active: true,
     protected: true,
     redirectTo: '/login'

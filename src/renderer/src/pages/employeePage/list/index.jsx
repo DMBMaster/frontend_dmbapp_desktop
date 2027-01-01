@@ -45,6 +45,8 @@ import Breadcrumb from '@renderer/components/ui/breadcrumb/Breadcrumb'
 import React from 'react'
 import { useNetworkStore } from '@renderer/store/networkStore'
 import { UseListEmployee } from './hook/useListEmployee'
+import ProfileDialog from './components/ProfileDialog'
+import SalaryDialog from './components/SalaryDialog'
 import CustomSelect from '@renderer/components/ui/form/theme-elements/CustomSelect'
 import CustomFormLabel from '@renderer/components/ui/forms/theme-elements/CustomFormLabel'
 import { listOutlets } from '@renderer/utils/config'
@@ -78,7 +80,9 @@ export const ListEmployeePage = () => {
     employeeData,
     handleChange,
     handleFileChange,
-    handleSubmitEmployee
+    handleSubmitEmployee,
+    selectedEmployee,
+    fetchData
   } = UseListEmployee()
   const { page, pageSize, pageCount, totalCount } = pageParams
   const columns = table.getAllColumns()
@@ -621,6 +625,19 @@ export const ListEmployeePage = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      {openDialog.profile && selectedEmployee && (
+        <ProfileDialog
+          guid={selectedEmployee.guid}
+          onSaved={fetchData}
+          onClose={() => setOpenDialog((prev) => ({ ...prev, profile: false }))}
+        />
+      )}
+      {openDialog.salary && selectedEmployee && (
+        <SalaryDialog
+          guid={selectedEmployee.guid}
+          onClose={() => setOpenDialog((prev) => ({ ...prev, salary: false }))}
+        />
+      )}
     </Box>
   ) : (
     <Box display="flex" justifyContent="center" alignItems="center" height="100%">

@@ -14,7 +14,8 @@ const getInitialItem = () => ({
   selisih: 0,
   satuan: '',
   product_satuan: [],
-  product_satuan_id: ''
+  product_satuan_id: '',
+  notes: ''
 })
 
 export const UseCreateStockOpname = () => {
@@ -103,7 +104,7 @@ export const UseCreateStockOpname = () => {
       if (field === 'stock' || field === 'actual') {
         const stock = Number(field === 'stock' ? value : nextItem.stock) || 0
         const actual = Number(field === 'actual' ? value : nextItem.actual) || 0
-        nextItem.selisih = Math.max(stock - actual, 0)
+        nextItem.selisih = nextItem.actual === '' ? 0 : Math.abs(stock - actual)
       }
 
       items[index] = nextItem
@@ -147,7 +148,7 @@ export const UseCreateStockOpname = () => {
         satuan: selectedUnit?.satuan?.name ?? '',
         product_satuan_id: selectedUnit?.guid ?? '',
         stock,
-        selisih: Math.max(stock - currentActual, 0)
+        selisih: items[index].actual === '' ? 0 : Math.abs(stock - currentActual)
       }
 
       return {
@@ -189,7 +190,8 @@ export const UseCreateStockOpname = () => {
           guid: item.product_id,
           qty: difference >= 0 ? difference : Math.abs(difference),
           type: difference >= 0 ? 'IN' : 'OUT',
-          product_satuan_id: item.product_satuan_id || undefined
+          product_satuan_id: item.product_satuan_id || undefined,
+          notes: item.notes
         }
       }),
       ...(attachmentUrl ? { receipt: attachmentUrl } : {})
@@ -219,8 +221,19 @@ export const UseCreateStockOpname = () => {
     }
   }
 
+  // Nomor urut dari server; bila gagal tetap memakai nomor acak bawaan
+  const fetchNextNumber = async () => {
+    try {
+      const nomor = await stockOpnameService.getNextNumber(localStorage.getItem('outletGuid'))
+      if (nomor) setFormData((prev) => ({ ...prev, nomor }))
+    } catch {
+      // nomor bawaan dipakai
+    }
+  }
+
   useEffect(() => {
     fetchProducts()
+    fetchNextNumber()
   }, [])
 
   return {

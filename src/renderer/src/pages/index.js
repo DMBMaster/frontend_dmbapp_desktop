@@ -69,8 +69,146 @@ import { VoucherPage } from './productsPage/voucher'
 import { DynamicPricingPage } from './productsPage/dynamic'
 import { DynamicDmbPricingPage } from './productsPage/dynamic-dmb'
 import { ProductConnectionsPage } from './productsPage/connections'
+import { CustomerPage } from './customerPage'
+import CustomerFormPage from './customerPage/form'
+import { NightAuditPage } from './transactionPage/night-audit'
+import { ReceivePage } from './inventoryPage/receive'
+import { CreateReceivePage } from './inventoryPage/receive/create'
+import { SupplierQuotationPage } from './inventoryPage/purchase/quotation'
+import { TerminalSettingPage } from './settingPage/terminals'
+
+import ReportHubPage from './reportPage/hub'
+import ReportRevenuePage from './reportPage/revenue'
+import ReportChannelPage from './reportPage/channel'
+import ReportProductPage from './reportPage/product'
+import ReportPaymentMethodPage from './reportPage/paymentMethod'
+import ReportRoomSalesPage from './reportPage/roomSales'
+import ReportTableSalesPage from './reportPage/tableSales'
+import ReportCheckinAnalysisPage from './reportPage/checkinAnalysis'
+import ReportFrontOfficePage from './reportPage/frontOffice'
+import ReportHousekeepingPage from './reportPage/housekeeping'
+import ReportLatenessPage from './reportPage/lateness'
+import ReportBreakfastPage from './reportPage/breakfast'
+import ReportTaxPage from './reportPage/tax'
+import ReportPrintLogPage from './reportPage/printLog'
+
+import SmartLockLogPage from './settingPage/smartlock'
+import CommissionSettingPage from './settingPage/commission'
+import BankSettingPage from './settingPage/banks'
+import BalancePage from './settingPage/balance'
+import BillingPage from './settingPage/billing'
+import RoleSettingPage from './settingPage/roles'
+import ApprovalSettingPage from './settingPage/approval'
+import RoomSettingPage from './settingPage/rooms'
+import PaymentGatewayPage from './settingPage/payment-gateway'
+import MerchantSettingPage from './settingPage/merchant'
+import AttendancePage from './employeePage/attendance'
+import OvertimePage from './employeePage/overtime'
+import RecapPage from './employeePage/recap'
+import ReprimandPage from './employeePage/reprimand'
+import ActivityPage from './employeePage/activity'
+import SalesMonitoringPage from './employeePage/sales'
+import CommissionPage from './employeePage/commission'
+import PayrollPage from './employeePage/payroll'
+import PatrolPage from './employeePage/patrol'
+import BreakfastListPage from './transactionPage/breakfast'
+import BreakfastDetailPage from './transactionPage/breakfast/detail'
+import GuestTransactionPage from './transactionPage/guest'
+import OtaTransactionPage from './transactionPage/ota'
+
+import ChannelManagerPage from './productsPage/channelManager'
+
+import OutOfOrderPage from './housekeepingPage/ooo'
+import WorkOrderPage from './housekeepingPage/ooo/workOrder'
+
+import WarehousePage from './inventoryPage/warehouse'
+
+import FinanceSchedulerPage from './financePage/scheduler'
+import FinanceCalendarPage from './financePage/calendar'
+
+import AssetListPage from './assetPage/list'
+import AssetCategoryPage from './assetPage/category'
+import AssetFormPage from './assetPage/form'
+import AssetMaintenancePage from './assetPage/maintenance'
+import AssetTransferPage from './assetPage/transfer'
+import AssetTransferCreatePage from './assetPage/transferCreate'
+import AssetViewPage from './assetPage/view'
+import AssetWorkOrderPage from './assetPage/workOrder'
+
+import MailPage from './officePage/mail'
+import DispositionPage from './officePage/disposition'
+
+import TrackerItemsPage from './trackerPage/items'
+import TrackerItemCreatePage from './trackerPage/itemCreate'
+import TrackerSubLocationsPage from './trackerPage/subLocations'
+import TrackerTasksPage from './trackerPage/tasks'
+import TrackerConsumptionPage from './trackerPage/consumption'
+
+import FarmDashboardPage from './farmPage/dashboard'
+import FarmChickInPage from './farmPage/chickIn'
+import FarmDailyRecordsPage from './farmPage/dailyRecords'
+import FarmFeedReceiptsPage from './farmPage/feedReceipts'
+import FarmFlocksHistoryPage from './farmPage/flocksHistory'
+import FarmRecordsHistoryPage from './farmPage/recordsHistory'
+
+import TransportLayoutsPage from './transportPage/layouts'
+import TransportRoutesPage from './transportPage/routes'
+import TransportTripsPage from './transportPage/trips'
 
 export {
+  TransportLayoutsPage,
+  TransportRoutesPage,
+  TransportTripsPage,
+  FarmDashboardPage,
+  FarmChickInPage,
+  FarmDailyRecordsPage,
+  FarmFeedReceiptsPage,
+  FarmFlocksHistoryPage,
+  FarmRecordsHistoryPage,
+  TrackerItemsPage,
+  TrackerItemCreatePage,
+  TrackerSubLocationsPage,
+  TrackerTasksPage,
+  TrackerConsumptionPage,
+  MailPage,
+  DispositionPage,
+  AssetListPage,
+  AssetCategoryPage,
+  AssetFormPage,
+  AssetMaintenancePage,
+  AssetTransferPage,
+  AssetTransferCreatePage,
+  AssetViewPage,
+  AssetWorkOrderPage,
+  FinanceSchedulerPage,
+  FinanceCalendarPage,
+  WarehousePage,
+  OutOfOrderPage,
+  WorkOrderPage,
+  ChannelManagerPage,
+  BreakfastListPage,
+  BreakfastDetailPage,
+  GuestTransactionPage,
+  OtaTransactionPage,
+  PatrolPage,
+  CommissionPage,
+  PayrollPage,
+  ReprimandPage,
+  ActivityPage,
+  SalesMonitoringPage,
+  AttendancePage,
+  OvertimePage,
+  RecapPage,
+  SmartLockLogPage,
+  CommissionSettingPage,
+  BankSettingPage,
+  BalancePage,
+  BillingPage,
+  RoleSettingPage,
+  ApprovalSettingPage,
+  RoomSettingPage,
+  PaymentGatewayPage,
+  MerchantSettingPage,
   NotFoundPage,
   LockCardPage,
   HomePage,
@@ -142,5 +280,26 @@ export {
   VoucherPage,
   DynamicPricingPage,
   DynamicDmbPricingPage,
-  ProductConnectionsPage
+  ProductConnectionsPage,
+  CustomerPage,
+  CustomerFormPage,
+  NightAuditPage,
+  ReceivePage,
+  CreateReceivePage,
+  SupplierQuotationPage,
+  TerminalSettingPage,
+  ReportHubPage,
+  ReportRevenuePage,
+  ReportChannelPage,
+  ReportProductPage,
+  ReportPaymentMethodPage,
+  ReportRoomSalesPage,
+  ReportTableSalesPage,
+  ReportCheckinAnalysisPage,
+  ReportFrontOfficePage,
+  ReportHousekeepingPage,
+  ReportLatenessPage,
+  ReportBreakfastPage,
+  ReportTaxPage,
+  ReportPrintLogPage
 }

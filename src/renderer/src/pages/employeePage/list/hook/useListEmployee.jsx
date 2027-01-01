@@ -22,7 +22,14 @@ import {
   Typography
 } from '@mui/material'
 import { getImgUrl } from '@renderer/utils/myFunctions'
-import { IconCalendar, IconEdit, IconPassword, IconSend2 } from '@tabler/icons-react'
+import {
+  IconCalendar,
+  IconEdit,
+  IconPassword,
+  IconSend2,
+  IconUser,
+  IconCash
+} from '@tabler/icons-react'
 import MediaService from '@renderer/services/mediaService'
 import { usePermissions } from '@renderer/store/usePermission'
 const columnHelper = createColumnHelper()
@@ -538,6 +545,28 @@ export const UseListEmployee = () => {
       cell: (info) => {
         return (
           <Box display="flex" justifyContent="center" gap={1}>
+            <Tooltip title="Data Personal">
+              <IconButton
+                color="primary"
+                onClick={() => {
+                  setSelectedEmployee(info.row.original)
+                  setOpenDialog((prev) => ({ ...prev, profile: true }))
+                }}
+              >
+                <IconUser width={22} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Gaji & Rekening">
+              <IconButton
+                color="primary"
+                onClick={() => {
+                  setSelectedEmployee(info.row.original)
+                  setOpenDialog((prev) => ({ ...prev, salary: true }))
+                }}
+              >
+                <IconCash width={22} />
+              </IconButton>
+            </Tooltip>
             <Tooltip title="Atur Jadwal Shift">
               <IconButton
                 color="success"
@@ -649,6 +678,7 @@ export const UseListEmployee = () => {
     selectedShift,
     setSelectedShift,
     handleResetConfirm,
+    selectedEmployee,
     setSelectedEmployee,
     files,
     setFiles,

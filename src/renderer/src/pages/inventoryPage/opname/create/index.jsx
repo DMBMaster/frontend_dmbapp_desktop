@@ -183,6 +183,11 @@ export const CreateStockOpnamePage = () => {
                         </TableCell>
                         <TableCell>
                           <Typography variant="h6" fontSize="14px">
+                            Catatan
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="h6" fontSize="14px">
                             Aksi
                           </Typography>
                         </TableCell>
@@ -191,7 +196,7 @@ export const CreateStockOpnamePage = () => {
                     <TableBody>
                       {loading.fetchProducts ? (
                         <TableRow>
-                          <TableCell colSpan={8} align="center">
+                          <TableCell colSpan={9} align="center">
                             <CircularProgress size={24} />
                           </TableCell>
                         </TableRow>
@@ -276,9 +281,23 @@ export const CreateStockOpnamePage = () => {
                               </TableCell>
 
                               <TableCell>
+                                <CustomTextField
+                                  value={item.notes}
+                                  placeholder="Catatan"
+                                  onChange={(event) =>
+                                    handleOrderChange(index, 'notes', event.target.value)
+                                  }
+                                  fullWidth
+                                />
+                              </TableCell>
+
+                              <TableCell>
                                 {index !== 0 && (
                                   <Tooltip title="Delete Item">
-                                    <IconButton onClick={() => handleDeleteItem(index)} color="error">
+                                    <IconButton
+                                      onClick={() => handleDeleteItem(index)}
+                                      color="error"
+                                    >
                                       <IconTrash width={22} />
                                     </IconButton>
                                   </Tooltip>
@@ -289,7 +308,7 @@ export const CreateStockOpnamePage = () => {
                         })
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={8} align="center">
+                          <TableCell colSpan={9} align="center">
                             <Typography variant="body2">
                               No orders available. Please add an order.
                             </Typography>

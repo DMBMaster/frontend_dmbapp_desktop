@@ -241,11 +241,11 @@ export const UseFrontOffice = () => {
   }
 
   const handleOTA = () => {
-    navigate('/transaction/instore', { state: { type: 'ota' } })
+    navigate('/transaction/ota')
   }
 
   const handleGuest = () => {
-    navigate('/transaction/instore', { state: { type: 'reservation' } })
+    navigate('/transaction/guest')
   }
 
   const handleWalkIn = () => {

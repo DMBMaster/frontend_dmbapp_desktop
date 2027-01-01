@@ -1,645 +1,270 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTheme } from '@mui/material/styles'
 import dayjs from 'dayjs'
 import DashboardService from '@renderer/services/dashboardService'
+import DashboardWidgetService from '@renderer/services/dashboardWidgetService'
+import { listOutlets } from '@renderer/utils/config'
+import {
+  areaOptions,
+  donutOptions,
+  isHotelCategory,
+  MONTH_NAMES,
+  MONTH_SHORT,
+  normalizeOutlets
+} from '../utils/dashboard'
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-]
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const MONTH_KEYS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']
+const CURRENT_YEAR = String(new Date().getFullYear())
+const YEAR_OPTIONS = [0, 1, 2, 3].map((i) => String(Number(CURRENT_YEAR) - i))
 
 export const UseIndex = () => {
   const theme = useTheme()
-  const dashboardService = DashboardService()
+  const service = DashboardService()
+  const widgetService = DashboardWidgetService()
+  const ownOutlet = localStorage.getItem('outletGuid') || ''
 
-  // ================================
-  // THEME COLORS
-  // ================================
-  const primary = theme.palette.primary.main
-  const primarylight = theme.palette.grey[100]
-  const secondary = theme.palette.secondary.main
-  const secondarylight = theme.palette.secondary.light
-  const warning = theme.palette.warning.main
-
-  // ================================
-  // DATE DEFAULTS
-  // ================================
-  const currentYear = new Date().getFullYear().toString()
-  const currentMonth = new Date().getMonth() + 1
-  const defaultMonth = currentMonth < 10 ? `0${currentMonth}` : `${currentMonth}`
-
-  // ================================
-  // STATES
-  // ================================
-  const [loading, setLoading] = useState(true)
-  const [loadingCompare, setLoadingCompare] = useState(false)
-  const [loadingMonthCompare, setLoadingMonthCompare] = useState(false)
-
-  const [year, setYear] = useState(currentYear)
-  const [month, setMonth] = useState(defaultMonth)
+  const [outlets, setOutlets] = useState(() => normalizeOutlets(listOutlets))
+  const [outlet, setOutlet] = useState(ownOutlet || 'all')
+  const [year, setYear] = useState(CURRENT_YEAR)
+  const [month, setMonth] = useState(dayjs().format('MM'))
   const [compareYear, setCompareYear] = useState('')
   const [compareMonth, setCompareMonth] = useState('')
   const [compareMonthYear, setCompareMonthYear] = useState('')
-  const [selectedOutlet, setSelectedOutlet] = useState('')
 
-  // Data states
-  const [dashboardData, setDashboardData] = useState({})
-  const [recentActivities, setRecentActivities] = useState([])
-  const [bookingList, setBookingList] = useState([])
-  const [bookingChannel, setBookingChannel] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [summary, setSummary] = useState({})
+  const [activities, setActivities] = useState([])
+  const [bookings, setBookings] = useState([])
+  const [channels, setChannels] = useState([])
+  const [yearly, setYearly] = useState({ categories: [], series: [], loading: true })
+  const [daily, setDaily] = useState({ categories: [], series: [], loading: true })
 
-  // ================================
-  // YEAR COMPARE CHART STATE
-  // ================================
-  const [optionsYearCompare, setOptionsYearCompare] = useState({
-    chart: {
-      type: 'area',
-      fontFamily: "'Plus Jakarta Sans', sans-serif",
-      foreColor: '#adb0bb',
-      toolbar: { show: false },
-      height: 295,
-      stacked: false
-    },
-    colors: ['#3b82f6', '#f59e0b'],
-    stroke: { curve: 'smooth', width: 3 },
-    fill: {
-      type: 'gradient',
-      gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 90, 100] }
-    },
-    markers: { size: 0 },
-    dataLabels: {
-      enabled: true,
-      formatter: (value) =>
-        Number(value) > 500000 ? `${Number(value / 1000000).toFixed(1)}Jt` : '',
-      style: { fontSize: '10px', fontWeight: 700 },
-      background: {
-        enabled: true,
-        foreColor: '#fff',
-        padding: 2,
-        borderRadius: 2,
-        opacity: 1,
-        borderWidth: 1,
-        borderColor: '#3b82f6'
-      },
-      offsetY: -15,
-      dropShadow: { enabled: true, top: 1, left: 0, blur: 2, opacity: 0.5 }
-    },
-    legend: { show: true, position: 'top', horizontalAlign: 'left', fontSize: '12px' },
-    grid: { borderColor: 'rgba(128, 128, 128, 0.18)', strokeDashArray: 3 },
-    xaxis: {
-      categories: MONTH_SHORT,
-      axisBorder: { show: false },
-      labels: { style: { fontSize: '12px' } }
-    },
-    yaxis: {
-      title: { text: 'Penjualan (Jt)', style: { fontSize: '11px', color: '#adb0bb' } },
-      labels: { formatter: (value) => `${Number(value / 1000000).toFixed(1)}Jt` }
-    },
-    tooltip: {
-      shared: true,
-      intersect: false,
-      theme: theme.palette.mode === 'dark' ? 'dark' : 'light',
-      y: { formatter: (val) => `Rp ${Number(val).toLocaleString('id-ID')}` }
-    }
-  })
+  // Penjualan semua property dikirim sebagai merchant_id kosong
+  const merchantId = outlet === 'all' ? '' : outlet
 
-  const [seriesYearCompare, setSeriesYearCompare] = useState([
-    { name: currentYear, data: [] }
-  ])
-
-  // ================================
-  // MONTHLY CHART STATE
-  // ================================
-  const [optionscolumnchartMonth, setOptionsColumnChartMonth] = useState({
-    chart: {
-      type: 'area',
-      fontFamily: "'Plus Jakarta Sans', sans-serif",
-      foreColor: '#adb0bb',
-      toolbar: { show: false },
-      height: 295,
-      stacked: false
-    },
-    colors: ['#10b981', '#f59e0b'],
-    stroke: { curve: 'smooth', width: 3 },
-    fill: {
-      type: 'gradient',
-      gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 90, 100] }
-    },
-    markers: { size: 0 },
-    dataLabels: {
-      enabled: true,
-      formatter: (value) =>
-        Number(value) > 500000 ? `${Number(value / 1000000).toFixed(1)}Jt` : '',
-      style: { fontSize: '10px', fontWeight: 700 },
-      background: {
-        enabled: true,
-        foreColor: '#fff',
-        padding: 2,
-        borderRadius: 2,
-        opacity: 1,
-        borderWidth: 1,
-        borderColor: '#10b981'
-      },
-      offsetY: -15,
-      dropShadow: { enabled: true, top: 1, left: 0, blur: 2, opacity: 0.5 }
-    },
-    legend: { show: true, position: 'top', horizontalAlign: 'left', fontSize: '12px' },
-    grid: { borderColor: 'rgba(128, 128, 128, 0.18)', strokeDashArray: 3 },
-    xaxis: {
-      categories: [],
-      axisBorder: { show: false },
-      labels: { rotate: -45, style: { fontSize: '11px' } },
-      title: { text: 'Tanggal', style: { fontSize: '11px', color: '#adb0bb' } }
-    },
-    yaxis: {
-      title: { text: 'Penjualan (Jt)', style: { fontSize: '11px', color: '#adb0bb' } },
-      labels: { formatter: (value) => `${Number(value / 1000000).toFixed(1)}M` }
-    },
-    tooltip: {
-      shared: true,
-      intersect: false,
-      y: { formatter: (val) => `Rp ${Number(val).toLocaleString('id-ID')}` }
-    }
-  })
-
-  const [seriescolumnchartMonth, setSeriesColumnChartMonth] = useState([
-    { name: 'Total Sales', data: [] }
-  ])
-
-  // ================================
-  // STATIC SPARKLINE CHART
-  // ================================
-  const optionscolumnchart = useMemo(
-    () => ({
-      chart: {
-        type: 'bar',
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        foreColor: '#adb0bb',
-        toolbar: { show: false },
-        height: 25,
-        sparkline: { enabled: true }
-      },
-      colors: [primary],
-      grid: { show: false },
-      plotOptions: {
-        bar: { horizontal: false, columnWidth: '100%', borderRadius: 3, distributed: true }
-      },
-      dataLabels: { enabled: false },
-      stroke: { show: true, width: 5, colors: ['rgba(0,0,0,0.01)'] },
-      xaxis: { axisBorder: { show: false }, axisTicks: { show: false }, labels: { show: false } },
-      yaxis: { labels: { show: false } },
-      fill: { opacity: 1 },
-      tooltip: {
-        theme: theme.palette.mode === 'dark' ? 'dark' : 'light',
-        x: { show: false }
-      }
-    }),
-    [primary, theme.palette.mode]
-  )
-
-  const seriescolumnchart = useMemo(
-    () => [{ name: '', data: [100, 60, 35, 90, 35, 100] }],
-    []
-  )
-
-  // ================================
-  // DOUGHNUT CHART (Booking Channel)
-  // ================================
-  const seriesdoughnutchart = useMemo(
-    () => (bookingChannel || []).map((item) => Number(item.total)),
-    [bookingChannel]
-  )
-
-  const labelsdoughnutchart = useMemo(
-    () => (bookingChannel || []).map((item) => item.extranet),
-    [bookingChannel]
-  )
-
-  const optionsdoughnutchart = useMemo(
-    () => ({
-      chart: { type: 'donut' },
-      labels: labelsdoughnutchart,
-      legend: {
-        show: true,
-        position: 'bottom',
-        horizontalAlign: 'center',
-        fontSize: '12px',
-        fontFamily: 'Plus Jakarta Sans, sans-serif',
-        itemMargin: { horizontal: 8, vertical: 4 },
-        formatter: (seriesName, opts) => {
-          const value = seriesdoughnutchart[opts.seriesIndex]
-          const total = seriesdoughnutchart.reduce((a, b) => a + b, 0)
-          return `${((value / total) * 100).toFixed(1)}% ${seriesName}`
-        }
-      },
-      dataLabels: {
-        enabled: true,
-        formatter: (val) => `${val.toFixed(1)}%`,
-        style: { fontSize: '12px', fontFamily: 'Plus Jakarta Sans, sans-serif', fontWeight: 600 },
-        dropShadow: { enabled: false }
-      },
-      plotOptions: {
-        pie: {
-          donut: {
-            size: '65%',
-            labels: {
-              show: true,
-              total: {
-                show: true,
-                label: 'Total',
-                fontSize: '13px',
-                fontFamily: 'Plus Jakarta Sans, sans-serif',
-                fontWeight: 600,
-                color: '#adb0bb',
-                formatter: () => {
-                  const total = seriesdoughnutchart.reduce((a, b) => a + b, 0)
-                  return total.toLocaleString('id-ID')
-                }
-              },
-              value: {
-                show: true,
-                fontSize: '18px',
-                fontFamily: 'Plus Jakarta Sans, sans-serif',
-                fontWeight: 700,
-                color: theme.palette.text.primary,
-                formatter: (val) => Number(val).toLocaleString('id-ID')
-              }
-            }
-          }
-        }
-      },
-      tooltip: { y: { formatter: (val) => Number(val).toLocaleString('id-ID') } },
-      colors: [
-        primary, '#f59e0b', secondary, '#6366f1', warning,
-        '#ec4899', '#14b8a6', '#f97316', '#8b5cf6', '#06b6d4',
-        '#84cc16', '#e11d48', '#0ea5e9', '#d946ef', '#fb923c',
-        '#a3e635', '#38bdf8', '#f43f5e', '#4ade80', '#c084fc'
-      ],
-      responsive: [
-        { breakpoint: 600, options: { chart: { height: 300 }, legend: { position: 'bottom' } } }
-      ]
-    }),
-    [
-      labelsdoughnutchart,
-      seriesdoughnutchart,
-      primary,
-      secondary,
-      warning,
-      theme.palette.text.primary
-    ]
-  )
-
-  // ================================
-  // OPTIONS
-  // ================================
-  const yearOptions = useMemo(() => {
-    const currentYearInt = parseInt(currentYear)
-    const years = []
-    for (let y = currentYearInt; y >= currentYearInt - 4; y--) {
-      years.push(y.toString())
-    }
-    return years
-  }, [currentYear])
-
-  const monthOptions = useMemo(
-    () => MONTH_KEYS.map((value, i) => ({ value, label: MONTH_NAMES[i] })),
-    []
-  )
-
-  // ================================
-  // HELPERS
-  // ================================
-  function formatNumber(value) {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0
-    }).format(value)
-  }
-
-  // Ambil data 1 bulan → return { categories, formattedData, daysInMonth }
-  const getMonthDataArray = async (selectedYear, selectedMonth) => {
-    const result = await dashboardService.getMonthlySales({
-      type: 'non-ppob',
-      year: selectedYear,
-      month: selectedMonth,
-      merchant_id: localStorage.getItem('outletGuid')
-    })
-
-    const data = result.data || []
-    const daysInMonth = dayjs(`${selectedYear}-${selectedMonth}-01`).daysInMonth()
-    const salesMap = {}
-    data.forEach((item) => {
-      const raw = String(item.day)
-      const dayNum = raw.includes('-') ? parseInt(raw.split('-')[2]) : parseInt(raw)
-      salesMap[dayNum] = Number(item.total_sales)
-    })
-    const categories = Array.from({ length: daysInMonth }, (_, i) =>
-      String(i + 1).padStart(2, '0')
-    )
-    const formattedData = Array.from({ length: daysInMonth }, (_, i) => salesMap[i + 1] || 0)
-    return { categories, formattedData, daysInMonth }
-  }
-
-  // ================================
-  // FETCH FUNCTIONS
-  // ================================
-  const fetchDashboard = async () => {
-    try {
-      const outletId = localStorage.getItem('outletGuid')
-      const params = {
-        outlet_id: outletId,
-        year: year || currentYear,
-        start_date: dayjs(`${year || currentYear}-${month || currentMonth}-01`).startOf('month').format('YYYY-MM-DD'),
-        end_date: dayjs(`${year || currentYear}-${month || currentMonth}-01`).endOf('month').format('YYYY-MM-DD')
-      }
-      const result = await dashboardService.getDashboardSummary(params)
-      setDashboardData(result.data || {})
-    } catch (error) {
-      console.error('Error fetching dashboard:', error)
-    }
-  }
-
-  const fetchRecentActivities = async () => {
-    try {
-      const outletId = localStorage.getItem('outletGuid')
-      const result = await dashboardService.getRecentActivities({ p: 1, ps: 6, outlet_id: outletId })
-      setRecentActivities(result.data || [])
-    } catch (error) {
-      console.error('Error fetching recent activities:', error)
-    }
-  }
-
-  const fetchBookingList = async () => {
-    try {
-      const outletId = localStorage.getItem('outletGuid')
-      const result = await dashboardService.getBookingList({
-        p: 1,
-        ps: 5,
-        outlet_id: outletId,
-        ob: 'transaction.created_at',
-        d: 'DESC',
-        date_of: 'booking'
-      })
-      setBookingList(result.data || [])
-    } catch (error) {
-      console.error('Error fetching booking list:', error)
-    }
-  }
-
-  const fetchBookingChannel = async (selectedYear) => {
-    try {
-      const outletId = localStorage.getItem('outletGuid')
-      const result = await dashboardService.getBookingChannel({
-        outlet_id: outletId,
-        start_date: `${selectedYear}-01-01`,
-        end_date: `${selectedYear}-12-31`
-      })
-      setBookingChannel(result.data || [])
-    } catch (error) {
-      console.error('Error fetching booking channel:', error)
-    }
-  }
-
-  const fetchYearCompare = async (selectedYear, selectedCompare) => {
-    setLoadingCompare(true)
-    try {
-      const result = await dashboardService.getYearCompare({
-        year: selectedYear,
-        compare_year: selectedCompare,
-        merchant_id: localStorage.getItem('outletGuid')
-      })
-      const data = result.data
-      setSeriesYearCompare([
-        { name: `${data.current_year}`, data: data.current.monthly_revenue },
-        { name: `${data.compare_year}`, data: data.previous.monthly_revenue }
-      ])
-      setOptionsYearCompare((prev) => ({
-        ...prev,
-        xaxis: { ...prev.xaxis, categories: MONTH_SHORT }
-      }))
-    } catch (error) {
-      console.error('Error fetching year compare:', error)
-    } finally {
-      setLoadingCompare(false)
-    }
-  }
-
-  const fetchYearlyData = async (selectedYear) => {
-    setLoadingCompare(true)
-    try {
-      const result = await dashboardService.getYearlySales({
-        type: 'non-ppob',
-        year: selectedYear,
-        merchant_id: localStorage.getItem('outletGuid')
-      })
-
-      const data = result.data || []
-      const monthMap = {
-        '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr',
-        '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Aug',
-        '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec'
-      }
-      const categories = data.map((item) => monthMap[item.month] || item.month)
-      const salesData = data.map((item) => Number(item.total_sales))
-
-      setOptionsYearCompare((prev) => ({
-        ...prev,
-        xaxis: { ...prev.xaxis, categories }
-      }))
-      setSeriesYearCompare([{ name: `${selectedYear}`, data: salesData }])
-    } catch (error) {
-      console.error('Error fetching yearly data:', error)
-    } finally {
-      setLoadingCompare(false)
-    }
-  }
-
-  const fetchMonthData = async (selectedYear, selectedMonth, selCompareMonth, selCompareMonthYear) => {
-    setLoadingMonthCompare(true)
-    setOptionsColumnChartMonth((prev) => ({
-      ...prev,
-      xaxis: { ...prev.xaxis, categories: [] }
-    }))
-    setSeriesColumnChartMonth([{ name: 'Total Sales', data: [] }])
-
-    const resolvedCompareYear = selCompareMonth ? (selCompareMonthYear || selectedYear) : ''
-
-    try {
-      // Menambahkan timeout manual untuk berjaga-jaga jika ada promise yang hang
-      const fetchPromise = getMonthDataArray(selectedYear, selectedMonth)
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timeout')), 15000))
-      
-      const { categories, formattedData, daysInMonth } = await Promise.race([fetchPromise, timeoutPromise])
-      const mainLabel = `${MONTH_NAMES[parseInt(selectedMonth) - 1]} ${selectedYear}`
-
-      if (selCompareMonth && resolvedCompareYear) {
-        const compareFetchPromise = getMonthDataArray(resolvedCompareYear, selCompareMonth)
-        const compareResult = await Promise.race([compareFetchPromise, timeoutPromise])
-        const compareLabel = `${MONTH_NAMES[parseInt(selCompareMonth) - 1]} ${resolvedCompareYear}`
-
-        const maxDays = Math.max(daysInMonth, compareResult.daysInMonth)
-        const padArr = (arr, len) => [...arr, ...Array(len - arr.length).fill(0)]
-        const paddedCategories = Array.from({ length: maxDays }, (_, i) =>
-          String(i + 1).padStart(2, '0')
-        )
-
-        setOptionsColumnChartMonth((prev) => ({
-          ...prev,
-          colors: ['#10b981', '#f59e0b'],
-          xaxis: { ...prev.xaxis, categories: paddedCategories }
-        }))
-        setSeriesColumnChartMonth([
-          { name: mainLabel, data: padArr(formattedData, maxDays) },
-          { name: compareLabel, data: padArr(compareResult.formattedData, maxDays) }
-        ])
-      } else {
-        setOptionsColumnChartMonth((prev) => ({
-          ...prev,
-          colors: ['#10b981'],
-          xaxis: { ...prev.xaxis, categories }
-        }))
-        setSeriesColumnChartMonth([{ name: mainLabel, data: formattedData }])
-      }
-    } catch (error) {
-      console.error('Error fetching monthly data:', error)
-    } finally {
-      setLoadingMonthCompare(false)
-    }
-  }
-
-  // ================================
-  // HANDLERS
-  // ================================
-  const handleYearChange = (event) => {
-    setCompareYear('')
-    setYear(event.target.value)
-  }
-
-  const handleMonthChange = (event) => {
-    setMonth(event.target.value)
-  }
-
-  const handleOutletChange = (event) => {
-    setSelectedOutlet(event.target.value)
-  }
-
-  const handleCompareMonthChange = (event) => {
-    const val = event.target.value
-    setCompareMonth(val)
-    if (val && !compareMonthYear) setCompareMonthYear(year)
-    if (!val) setCompareMonthYear('')
-  }
-
-  // ================================
-  // EFFECTS
-  // ================================
   useEffect(() => {
-    const loadInitialData = async () => {
-      setLoading(true)
-      try {
-        const defaultOutletId = localStorage.getItem('outletGuid') || ''
-        setSelectedOutlet(defaultOutletId)
-
-        await Promise.all([
-          fetchDashboard(),
-          fetchRecentActivities(),
-          fetchBookingList()
-        ])
-      } catch (error) {
-        console.error('Error loading initial data:', error)
-      } finally {
-        setLoading(false)
+    const load = async () => {
+      const safe = async (task, setter) => {
+        try {
+          setter(await task())
+        } catch (error) {
+          console.error('Gagal memuat dashboard:', error)
+        }
       }
+      await Promise.all([
+        safe(
+          async () => normalizeOutlets(await widgetService.getOutlets()),
+          (list) => list.length && setOutlets(list)
+        ),
+        safe(
+          async () =>
+            (
+              await service.getDashboardSummary({
+                outlet_id: ownOutlet,
+                start_date: dayjs().startOf('month').format('YYYY-MM-DD')
+              })
+            ).data || {},
+          setSummary
+        ),
+        safe(
+          async () =>
+            (await service.getRecentActivities({ p: 1, ps: 6, outlet_id: ownOutlet })).data || [],
+          setActivities
+        ),
+        safe(
+          async () =>
+            (
+              await service.getBookingList({
+                p: 1,
+                ps: 5,
+                outlet_id: ownOutlet,
+                ob: 'transaction.created_at',
+                d: 'DESC',
+                date_of: 'booking'
+              })
+            ).data || [],
+          setBookings
+        )
+      ])
+      setLoading(false)
     }
-    loadInitialData()
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Fetch booking channel saat year berubah
   useEffect(() => {
-    fetchBookingChannel(year)
-  }, [year])
+    let active = true
+    const load = async () => {
+      try {
+        const res = await service.getBookingChannel({
+          outlet_id: outlet,
+          start_date: `${year}-01-01`,
+          end_date: `${year}-12-31`
+        })
+        if (active) setChannels(Array.isArray(res.data) ? res.data : [])
+      } catch {
+        if (active) setChannels([])
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outlet, year])
 
-  // Fetch tahunan: jika ada compareYear pakai year-compare, kalau tidak pakai yearly biasa
   useEffect(() => {
-    if (compareYear) fetchYearCompare(year, compareYear)
-    else fetchYearlyData(year)
-  }, [year, compareYear])
+    let active = true
+    const load = async () => {
+      setYearly((p) => ({ ...p, loading: true }))
+      try {
+        let categories = MONTH_SHORT
+        let series
+        if (compareYear) {
+          const { data } = await service.getYearCompare({
+            year,
+            compare_year: compareYear,
+            merchant_id: merchantId
+          })
+          series = [
+            { name: `${data.current_year}`, data: data.current.monthly_revenue },
+            { name: `${data.compare_year}`, data: data.previous.monthly_revenue }
+          ]
+        } else {
+          const res = await service.getYearlySales({
+            type: 'non-ppob',
+            year,
+            merchant_id: merchantId
+          })
+          const list = res.data || []
+          categories = list.map((i) => MONTH_SHORT[Number(i.month) - 1] || i.month)
+          series = [{ name: year, data: list.map((i) => Number(i.total_sales)) }]
+        }
+        if (active) setYearly({ categories, series, loading: false })
+      } catch (error) {
+        console.error('Gagal memuat penjualan bulanan:', error)
+        if (active) setYearly({ categories: [], series: [], loading: false })
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outlet, year, compareYear])
 
-  // Fetch bulanan saat month/year/compare berubah
   useEffect(() => {
-    const resolvedCMY = compareMonth ? (compareMonthYear || year) : ''
-    fetchMonthData(year, month, compareMonth, resolvedCMY)
-  }, [month, year, compareMonth, compareMonthYear])
+    let active = true
+    const monthData = async (y, m) => {
+      const res = await service.getMonthlySales({
+        type: 'non-ppob',
+        year: y,
+        month: m,
+        merchant_id: merchantId
+      })
+      const sales = {}
+      for (const item of res.data || []) {
+        const raw = String(item.day)
+        sales[Number(raw.includes('-') ? raw.split('-')[2] : raw)] = Number(item.total_sales)
+      }
+      const days = dayjs(`${y}-${m}-01`).daysInMonth()
+      return {
+        name: `${MONTH_NAMES[Number(m) - 1]} ${y}`,
+        data: Array.from({ length: days }, (_, i) => sales[i + 1] || 0)
+      }
+    }
+    const load = async () => {
+      setDaily((p) => ({ ...p, loading: true }))
+      try {
+        const series = await Promise.all([
+          monthData(year, month),
+          ...(compareMonth ? [monthData(compareMonthYear || year, compareMonth)] : [])
+        ])
+        const days = Math.max(...series.map((s) => s.data.length))
+        if (active) {
+          setDaily({
+            categories: Array.from({ length: days }, (_, i) => String(i + 1).padStart(2, '0')),
+            series: series.map((s) => ({
+              ...s,
+              data: [...s.data, ...Array(days - s.data.length).fill(0)]
+            })),
+            loading: false
+          })
+        }
+      } catch (error) {
+        console.error('Gagal memuat penjualan harian:', error)
+        if (active) setDaily({ categories: [], series: [], loading: false })
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outlet, year, month, compareMonth, compareMonthYear])
 
-  // Fetch Dashboard saat year/month/outlet berubah
-  useEffect(() => {
-    // Supaya tidak double fetch saat mount, cek loading state
-    // Jika loading initial (false karena baru mount dan ditangani by loadInitialData)
-    // Tapi karena effect ini baru jalan, mending dipisah logic update nya
-    fetchDashboard()
-  }, [year, month, selectedOutlet])
+  const yearlyOptions = useMemo(
+    () => areaOptions(theme, { color: ['#3b82f6', '#f59e0b'], categories: yearly.categories }),
+    [theme, yearly.categories]
+  )
+  const dailyOptions = useMemo(
+    () =>
+      areaOptions(theme, {
+        color: ['#10b981', '#f59e0b'],
+        categories: daily.categories,
+        xTitle: 'Tanggal'
+      }),
+    [theme, daily.categories]
+  )
+  const channelSeries = useMemo(() => channels.map((c) => Number(c.total)), [channels])
+  const channelOptions = useMemo(() => {
+    const format = (v) => Number(v).toLocaleString('id-ID')
+    return donutOptions(theme, {
+      labels: channels.map((c) => c.extranet),
+      formatValue: format,
+      totalText: (w) => format(w.globals.seriesTotals.reduce((a, b) => a + b, 0))
+    })
+  }, [theme, channels])
 
-  // Update tooltip theme saat theme berubah
-  useEffect(() => {
-    setOptionsYearCompare((prev) => ({
-      ...prev,
-      tooltip: { ...prev.tooltip, theme: theme.palette.mode }
-    }))
-  }, [theme.palette.mode])
+  const categoryId = localStorage.getItem('outletCategoryId')
+  const isHotel = isHotelCategory(categoryId) || outlets.some((o) => isHotelCategory(o.categoryId))
+  const current = outlets.find((o) => o.id === ownOutlet)
+  const isFarm = /farm|peternakan/i.test(
+    current?.categoryName || localStorage.getItem('outletCategoryName') || ''
+  )
 
-  // ================================
-  // RETURN VALUES
-  // ================================
   return {
-    // Loading states
-    loading,
-    loadingCompare,
-    loadingMonthCompare,
-
-    // Filter states
+    outlets,
+    outlet,
+    setOutlet,
     year,
+    setYear: (value) => {
+      setCompareYear('')
+      setYear(value)
+    },
+    yearOptions: YEAR_OPTIONS,
     month,
+    setMonth,
     compareYear,
-    compareMonth,
-    compareMonthYear,
-    selectedOutlet,
-    yearOptions,
-    monthOptions,
-
-    // Data
-    dashboardData,
-    recentActivities,
-    bookingList,
-    bookingChannel,
-
-    // Chart configs - static sparkline
-    optionscolumnchart,
-    seriescolumnchart,
-
-    // Chart configs - yearly / year compare
-    optionsYearCompare,
-    seriesYearCompare,
-
-    // Chart configs - monthly
-    optionscolumnchartMonth,
-    seriescolumnchartMonth,
-
-    // Chart configs - doughnut
-    optionsdoughnutchart,
-    seriesdoughnutchart,
-
-    // Handlers
-    handleYearChange,
-    handleMonthChange,
-    handleOutletChange,
-    handleCompareMonthChange,
     setCompareYear,
+    compareMonth,
+    setCompareMonth: (value) => {
+      setCompareMonth(value)
+      if (value && !compareMonthYear) setCompareMonthYear(year)
+      if (!value) setCompareMonthYear('')
+    },
+    compareMonthYear,
     setCompareMonthYear,
-
-    // Utils
-    formatNumber
+    loading,
+    summary,
+    activities,
+    bookings,
+    yearly,
+    yearlyOptions,
+    daily,
+    dailyOptions,
+    channelSeries,
+    channelOptions,
+    isHotel,
+    isFarm
   }
 }

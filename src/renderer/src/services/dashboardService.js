@@ -224,7 +224,7 @@ const DashboardService = () => {
   // GET BOOKING CHANNEL
   // ============================
   const getBookingChannel = async (params = {}) => {
-    const cacheKey = `booking_channel_${params?.outlet_id || 'all'}`
+    const cacheKey = `booking_channel_${params?.outlet_id || 'all'}_${params?.start_date || ''}`
 
     if (!isOnline()) {
       console.log('📴 Offline detected → Loading booking channel from cache')
@@ -404,7 +404,26 @@ const DashboardService = () => {
     }
   }
 
+  // ============================
+  // GET YEAR COMPARE
+  // ============================
+  const getYearCompare = async (params = {}) => {
+    const cacheKey = `year_compare_${params.year}_${params.compare_year}_${params.merchant_id || 'all'}`
+
+    if (!isOnline()) {
+      const cached = await getFromCache('year_compare', cacheKey)
+      if (cached) return cached
+      throw new Error('Data compare belum tersimpan untuk mode offline')
+    }
+
+    const response = await axiosInstance.get(`/trx-service/v2/dashboard/year-compare`, { params })
+    const data = response.data?.data
+    await saveToCache('year_compare', cacheKey, data)
+    return { data }
+  }
+
   return {
+    getYearCompare,
     getOutlets,
     getDashboardSummary,
     getRecentActivities,

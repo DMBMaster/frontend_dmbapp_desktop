@@ -16,12 +16,18 @@ import { useConfigStore } from './store/configProvider'
 import SidebarService from './services/sidebarService'
 import { ThemeSettings } from './utils/theme/Theme'
 import { NotFoundPage } from './pages'
+import { setCurrentPath, takeRefreshPath } from './utils/pageRefresh'
 
 const getToken = () => localStorage.getItem('token')
+const initialPath = takeRefreshPath()
 
 const GlobalShortcuts = () => {
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    setCurrentPath(location.pathname + location.search)
+  }, [location.pathname, location.search])
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -169,7 +175,7 @@ const App = () => {
         }}
       />
       <NotificationProvider>
-        <Router>
+        <Router initialEntries={[initialPath]}>
           <GlobalShortcuts />
           <Routes>
             {appRoutes.filter((r) => r.active).map((route, i) => renderRoute(route, i))}

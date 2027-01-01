@@ -46,6 +46,7 @@ import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { setDarkMode } from '@renderer/store/customizer/CustomizerSlice'
 import { IconReload } from '@tabler/icons-react'
+import { refreshPage } from '@renderer/utils/pageRefresh'
 import { formatRupiah } from '@renderer/utils/myFunctions'
 import ConfigService from '@renderer/services/configService'
 import { useNotifier } from './NotificationProvider'
@@ -239,9 +240,6 @@ export const TitleBar = ({ username, theme = 'light', onLogout, showUpdateButton
       if (key === 'F5') e.preventDefault()
       if (key === 'f' && altKey) e.preventDefault()
       if (key === 'F11') e.preventDefault()
-      if ((key === 'r' || key === 'R') && ctrlKey) {
-        window.location.reload()
-      }
       if (key === 'i' && ctrlKey) {
         e.preventDefault()
         navigate('/xyz/info')
@@ -308,7 +306,8 @@ export const TitleBar = ({ username, theme = 'light', onLogout, showUpdateButton
         setOpenDeviceDialog((prev) => !prev)
       }
       if ((e.key === 'r' || e.key === 'R') && e.ctrlKey) {
-        window.location.reload()
+        e.preventDefault()
+        refreshPage()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -839,6 +838,16 @@ export const TitleBar = ({ username, theme = 'light', onLogout, showUpdateButton
                 Update
               </Button>
             )}
+            <Tooltip title="Muat ulang halaman (Ctrl+R)">
+              <IconButton
+                size="small"
+                onClick={refreshPage}
+                aria-label="Muat ulang halaman"
+                sx={{ '&:hover': { bgcolor: 'rgba(255,255,255,0.18)' } }}
+              >
+                <IconReload size={18} color="white" />
+              </IconButton>
+            </Tooltip>
             <Tooltip title={isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}>
               <IconButton
                 size="small"
@@ -1097,12 +1106,6 @@ export const TitleBar = ({ username, theme = 'light', onLogout, showUpdateButton
         )}
 
         {/* Menu Items */}
-        <MenuItem onClick={() => window.location.reload()} sx={{ py: 1.5 }}>
-          <ListItemIcon>
-            <IconReload fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>Refresh</ListItemText>
-        </MenuItem>
         <MenuItem onClick={handleCheckUpdatesFromMenu} sx={{ py: 1.5 }}>
           <ListItemIcon>
             <UpdateIcon fontSize="small" />

@@ -726,7 +726,6 @@ export const FrontOfficeDashboardPage = () => {
             onClick={handleOTA}
             variant="contained"
             disableElevation
-            disabled
             color="warning"
             sx={{ mr: 2 }}
           >
@@ -735,7 +734,6 @@ export const FrontOfficeDashboardPage = () => {
           <Button
             onClick={handleGuest}
             variant="contained"
-            disabled
             disableElevation
             color="secondary"
             sx={{ mr: 2 }}

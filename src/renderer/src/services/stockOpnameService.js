@@ -23,7 +23,15 @@ const StockOpnameService = () => {
     }
   }
 
+  const getNextNumber = async (outletGuid) => {
+    const response = await axiosInstance.get(
+      `/product-service/stock-transaction/next-opname-number/${outletGuid}`
+    )
+    return response.data?.data?.nomor
+  }
+
   return {
+    getNextNumber,
     getStockOpname,
     createStockOpname
   }
